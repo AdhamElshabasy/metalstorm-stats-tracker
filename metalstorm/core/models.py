@@ -230,11 +230,15 @@ class AccountStats:
             else:
                 groups["Additional Career Counters"].append((label, val_str))
 
-        # Place per-mode / nested sections right after Combat & Performance
+        # Place specific game modes first, followed by any "Overall" summary card
         ordered: Dict[str, List[Tuple[str, str]]] = {}
         if groups["Combat & Performance"]:
             ordered["Combat & Performance"] = groups["Combat & Performance"]
-        for mode_title in sorted(mode_groups.keys()):
+        sorted_modes = sorted(
+            mode_groups.keys(),
+            key=lambda title: (1 if "overall" in title.lower() else 0, title.lower()),
+        )
+        for mode_title in sorted_modes:
             ordered[mode_title] = mode_groups[mode_title]
         for key in ("Hangar & Progression", "Pilot & Account", "Additional Career Counters"):
             if groups[key]:

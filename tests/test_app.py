@@ -123,6 +123,7 @@ class TestMetalstormApp(unittest.TestCase):
                     "careerCounters": {
                         "totalKills": 1450,
                         "countersByGameModeCategory": {
+                            "mode:overall": {"pvpScore": 73000, "pvpMatchesPlayed": 100},
                             "mode:priorityTargetGameModeCategory": {"pvpScore": 42000, "pvpMatchesPlayed": 60},
                             "mode:airSuperiority": {"pvpScore": 31000, "pvpMatchesPlayed": 40},
                         },
@@ -160,6 +161,10 @@ class TestMetalstormApp(unittest.TestCase):
             self.assertIn("Pilot & Account", groups)
             self.assertIn("Priority Target Game Mode Category", groups)
             self.assertIn("Air Superiority", groups)
+            self.assertIn("Overall", groups)
+            keys = list(groups.keys())
+            self.assertGreater(keys.index("Overall"), keys.index("Priority Target Game Mode Category"))
+            self.assertGreater(keys.index("Overall"), keys.index("Air Superiority"))
             pt_dict = dict(groups["Priority Target Game Mode Category"])
             as_dict = dict(groups["Air Superiority"])
             self.assertEqual(pt_dict["PVP Score"], "42,000")

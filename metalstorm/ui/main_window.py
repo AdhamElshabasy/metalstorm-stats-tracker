@@ -31,6 +31,7 @@ from metalstorm import __version__
 from metalstorm.core.catalog import AIRCRAFT_CATALOG
 from metalstorm.core.client import MetalstormClient
 from metalstorm.core.models import AccountStats, AuthRequiredError
+from metalstorm.core.session import SessionManager
 from metalstorm.core.updater import ReleaseInfo, check_for_update
 from metalstorm.ui.dialogs.otp_login import OtpLoginDialog
 from metalstorm.ui.dialogs.update_dialog import UpdateDialog
@@ -42,9 +43,26 @@ from metalstorm.ui.workers import ApiWorker
 
 
 class MetalstormTrackerWindow(QMainWindow):
-    def __init__(self, client: Optional[MetalstormClient] = None) -> None:
+    def __init__(
+        self,
+        client: Optional[MetalstormClient] = None,
+        session_manager: Optional[SessionManager] = None,
+    ) -> None:
         super().__init__()
-        self.client = client or MetalstormClient()
+        if session_manager is not None:
+            self.session_manager = session_manager
+        elif client is not None:
+            self.session_manager = SessionManager(base_dir=client.session.session_path.parent)
+        else:
+            self.session_manager = SessionManager()
+
+        if client is not None:
+            self.client = client
+            self.active_slot = self._slot_from_path(client.session.session_path)
+        else:
+            self.active_slot = self.session_manager.get_active_slot()
+            self.client = MetalstormClient(session_path=self.session_manager.path_for_slot(self.active_slot))
+
         self.accounts: Dict[str, AccountStats] = {}
         self.baselines: Dict[str, Dict[str, int]] = {}
         self._worker: Optional[ApiWorker] = None
@@ -60,10 +78,23 @@ class MetalstormTrackerWindow(QMainWindow):
         self.auto_timer.timeout.connect(lambda: self.refresh_stats(from_auto_timer=True))
 
         self._build_ui()
+        self._refresh_profile_combo()
         self._update_session_pill()
 
         QTimer.singleShot(150, self._startup_flow)
         QTimer.singleShot(600, self._check_for_updates_on_startup)
+
+    @staticmethod
+    def _slot_from_path(path) -> int:
+        name = path.name.lower()
+        if name == "session.json":
+            return 0
+        if name.startswith("session_") and name.endswith(".json"):
+            try:
+                return int(name[len("session_") : -len(".json")])
+            except ValueError:
+                pass
+        return 0
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -96,6 +127,17 @@ class MetalstormTrackerWindow(QMainWindow):
         self.pilot_badge = QLabel("NOT SIGNED IN")
         self.pilot_badge.setObjectName("PilotBadge")
         h_layout.addWidget(self.pilot_badge)
+
+        self.profile_combo = QComboBox()
+        self.profile_combo.setMinimumWidth(185)
+        self.profile_combo.setToolTip("Switch between saved Metalstorm accounts")
+        self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
+        h_layout.addWidget(self.profile_combo)
+
+        self.add_account_btn = QPushButton("+ Account")
+        self.add_account_btn.setToolTip("Add and log into another Metalstorm account (creates session_1.json, etc.)")
+        self.add_account_btn.clicked.connect(self._add_alt_account)
+        h_layout.addWidget(self.add_account_btn)
 
         self.account_combo = QComboBox()
         self.account_combo.setVisible(False)
@@ -319,11 +361,13 @@ class MetalstormTrackerWindow(QMainWindow):
         self.refresh_btn.setEnabled(True)
         self.refresh_btn.setText("Refresh Stats")
         self.accounts = accounts
+        self._refresh_profile_combo()
         self._update_session_pill()
 
         for acc_id, acc in accounts.items():
-            if acc_id not in self.baselines:
-                self.baselines[acc_id] = {
+            bkey = f"{self.active_slot}:{acc_id}"
+            if bkey not in self.baselines:
+                self.baselines[bkey] = {
                     "trophies": acc.total_trophies,
                     "matches": acc.total_matches,
                     "wins": acc.total_wins,
@@ -386,19 +430,94 @@ class MetalstormTrackerWindow(QMainWindow):
             accepted = dlg.exec() == QDialog.DialogCode.Accepted
         finally:
             self._otp_dialog_open = False
+            self._refresh_profile_combo()
             self._update_session_pill()
 
         if accepted:
+            self.session_manager.set_active_slot(self.active_slot)
             self.refresh_stats(from_auto_timer=False)
         else:
             self.status_bar.showMessage("Login cancelled. Click 'Refresh Stats' when ready to sign in.")
 
-    def _sign_out(self) -> None:
-        self.auto_timer.stop()
-        self.auto_combo.setCurrentIndex(0)
-        self.client.clear_tokens(keep_email=False)
+    def _refresh_profile_combo(self) -> None:
+        profiles = self.session_manager.list_profiles()
+        self.profile_combo.blockSignals(True)
+        self.profile_combo.clear()
+        for prof in profiles:
+            self.profile_combo.addItem(prof.display_label, prof.slot)
+            idx = self.profile_combo.count() - 1
+            tip = f"{prof.path.name}"
+            if prof.email:
+                tip = f"{prof.email}  ({prof.path.name})"
+            self.profile_combo.setItemData(idx, tip, 3)  # Qt.ItemDataRole.ToolTipRole
+        active_idx = self.profile_combo.findData(self.active_slot)
+        if active_idx >= 0:
+            self.profile_combo.setCurrentIndex(active_idx)
+        self.profile_combo.blockSignals(False)
+
+    def _on_profile_changed(self) -> None:
+        slot = self.profile_combo.currentData()
+        if slot is None or int(slot) == self.active_slot:
+            return
+        self.switch_to_slot(int(slot))
+
+    def switch_to_slot(self, slot: int) -> None:
+        """Switch the active session file to the given slot and refresh its stats."""
+        if self._is_fetching:
+            return
+        self.active_slot = int(slot)
+        self.session_manager.set_active_slot(self.active_slot)
+        self.client.switch_session(self.session_manager.path_for_slot(self.active_slot))
         self.accounts.clear()
-        self.baselines.clear()
+        self._clear_displayed_data()
+        self._refresh_profile_combo()
+        self._update_session_pill()
+        self.status_bar.showMessage(
+            f"Switched to {self.session_manager.path_for_slot(self.active_slot).name}."
+        )
+        self.refresh_stats(from_auto_timer=False)
+
+    def _add_alt_account(self) -> None:
+        """Prompt Email + OTP login to add a new alt account in session_1.json, session_2.json, etc."""
+        if self._is_fetching or self._otp_dialog_open:
+            return
+        new_slot = self.session_manager.next_available_slot()
+        new_path = self.session_manager.path_for_slot(new_slot)
+        temp_client = MetalstormClient(session_path=new_path)
+
+        self._otp_dialog_open = True
+        try:
+            dlg = OtpLoginDialog(
+                temp_client,
+                auto_send_otp=False,
+                reason_text=(
+                    f"Sign in to add a new Metalstorm account (will be saved to {new_path.name})."
+                ),
+                parent=self,
+            )
+            accepted = dlg.exec() == QDialog.DialogCode.Accepted
+        finally:
+            self._otp_dialog_open = False
+
+        if accepted and temp_client.has_active_session():
+            self.active_slot = new_slot
+            self.session_manager.set_active_slot(new_slot)
+            self.client.switch_session(new_path)
+            self.accounts.clear()
+            self._clear_displayed_data()
+            self._refresh_profile_combo()
+            self._update_session_pill()
+            self.refresh_stats(from_auto_timer=False)
+        else:
+            # Clean up any partial file if the user cancelled before completing OTP
+            if new_slot > 0 and new_path.exists() and not temp_client.has_active_session():
+                try:
+                    new_path.unlink()
+                except OSError:
+                    pass
+            self._refresh_profile_combo()
+
+    def _clear_displayed_data(self) -> None:
         self.pilot_badge.setText("NOT SIGNED IN")
         self.account_combo.setVisible(False)
         self.fleet_view.set_account(None)
@@ -414,6 +533,32 @@ class MetalstormTrackerWindow(QMainWindow):
             self.kpi_aircraft,
         ):
             card.set_data("—", "")
+
+    def _sign_out(self) -> None:
+        self.auto_timer.stop()
+        self.auto_combo.setCurrentIndex(0)
+
+        slots = self.session_manager.list_slots()
+        if len(slots) > 1:
+            current_label = self.profile_combo.currentText()
+            reply = QMessageBox.question(
+                self,
+                "Sign Out Account",
+                f"Sign out and remove '{current_label}' ({self.client.session.session_path.name})?\n\n"
+                "Your other saved accounts will remain signed in.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+            next_slot = self.session_manager.delete_slot(self.active_slot)
+            self.switch_to_slot(next_slot)
+            return
+
+        self.client.clear_tokens(keep_email=False)
+        self.accounts.clear()
+        self.baselines.clear()
+        self._clear_displayed_data()
+        self._refresh_profile_combo()
         self._update_session_pill()
         self.status_bar.showMessage("Signed out.")
         self._prompt_otp_login(
@@ -444,7 +589,8 @@ class MetalstormTrackerWindow(QMainWindow):
         acc = self._current_account()
         if not acc:
             return
-        self.baselines[acc.account_id] = {
+        bkey = f"{self.active_slot}:{acc.account_id}"
+        self.baselines[bkey] = {
             "trophies": acc.total_trophies,
             "matches": acc.total_matches,
             "wins": acc.total_wins,
@@ -460,7 +606,8 @@ class MetalstormTrackerWindow(QMainWindow):
         guild_suffix = f"  •  {acc.guild_name}" if acc.guild_name else ""
         self.pilot_badge.setText(f"{acc.display_callsign}{guild_suffix}")
 
-        base = self.baselines.get(acc.account_id, {})
+        bkey = f"{self.active_slot}:{acc.account_id}"
+        base = self.baselines.get(bkey, {})
         d_trophies = acc.total_trophies - base.get("trophies", acc.total_trophies)
         d_matches = acc.total_matches - base.get("matches", acc.total_matches)
         d_wins = acc.total_wins - base.get("wins", acc.total_wins)

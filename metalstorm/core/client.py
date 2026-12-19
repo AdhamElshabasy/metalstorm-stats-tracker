@@ -76,6 +76,10 @@ class MetalstormClient:
     def save_session(self) -> None:
         self.session.save()
 
+    def switch_session(self, session_path: Path) -> None:
+        """Switch this client to a different account session file."""
+        self.session = SessionStore(session_path=session_path)
+
     def clear_tokens(self, keep_email: bool = True) -> None:
         self.session.clear_tokens(keep_email=keep_email)
 
@@ -298,7 +302,11 @@ class MetalstormClient:
 
         if self.session.selected_account_id not in parsed and parsed:
             self.session.selected_account_id = next(iter(parsed.keys()))
-            self.session.save()
+
+        active_acc = parsed.get(self.session.selected_account_id or "")
+        if active_acc and active_acc.display_callsign:
+            self.session.callsign = active_acc.display_callsign
+        self.session.save()
 
         return parsed
 

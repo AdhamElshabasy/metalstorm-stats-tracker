@@ -14,7 +14,14 @@ from metalstorm.core.models import (
     AuthRequiredError,
     MetalstormAPIError,
 )
-from metalstorm.core.session import DEFAULT_SESSION_PATH, SessionStore
+from metalstorm.core.session import (
+    DEFAULT_SESSION_DIR,
+    DEFAULT_SESSION_PATH,
+    ProfileSummary,
+    SessionManager,
+    SessionStore,
+    session_path_for_slot,
+)
 from metalstorm.core.updater import (
     ReleaseInfo,
     check_for_update,
@@ -32,11 +39,15 @@ __all__ = [
     "AircraftStat",
     "AuthRequiredError",
     "BASE_URL",
+    "DEFAULT_SESSION_DIR",
     "DEFAULT_SESSION_PATH",
     "MetalstormAPIError",
     "MetalstormClient",
+    "ProfileSummary",
     "ReleaseInfo",
+    "SessionManager",
     "SessionStore",
+    "session_path_for_slot",
     "check_for_update",
     "download_release_exe",
     "get_aircraft_info",

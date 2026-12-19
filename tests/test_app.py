@@ -21,11 +21,14 @@ from metalstorm.core import (
     DEFAULT_SESSION_PATH,
     MetalstormClient,
     ReleaseInfo,
+    SessionManager,
+    SessionStore,
     download_release_exe,
     get_aircraft_info,
     get_all_aircraft,
     is_newer_version,
     parse_version,
+    session_path_for_slot,
 )
 from metalstorm.ui import DARK_QSS, MetalstormTrackerWindow
 from metalstorm.ui.dialogs import OtpLoginDialog, UpdateDialog
@@ -269,6 +272,69 @@ class TestMetalstormApp(unittest.TestCase):
             # Prevent QApplication.quit() during test teardown
             dlg.should_terminate_app = False
             dlg.close()
+
+    def test_multi_account_session_manager_and_switching(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            mgr = SessionManager(base_dir=base)
+            self.assertEqual(session_path_for_slot(0, base), base / "session.json")
+            self.assertEqual(session_path_for_slot(1, base), base / "session_1.json")
+            self.assertEqual(session_path_for_slot(2, base), base / "session_2.json")
+
+            # Empty directory -> next slot is 0 (session.json)
+            self.assertEqual(mgr.next_available_slot(), 0)
+
+            now_ms = int(time.time() * 1000)
+            s0 = SessionStore(mgr.path_for_slot(0))
+            s0.email = "main@test.com"
+            s0.callsign = "[TG] Maverick"
+            s0.access_token = "tok0"
+            s0.access_expires_ms = now_ms + 3600_000
+            s0.save()
+
+            # Now slot 0 is taken -> next available slot is 1 (session_1.json)
+            self.assertEqual(mgr.next_available_slot(), 1)
+
+            s1 = SessionStore(mgr.path_for_slot(1))
+            s1.email = "alt@test.com"
+            s1.callsign = "Viper"
+            s1.access_token = "tok1"
+            s1.access_expires_ms = now_ms + 3600_000
+            s1.save()
+
+            self.assertEqual(mgr.list_slots(), [0, 1])
+            self.assertEqual(mgr.next_available_slot(), 2)
+
+            profiles = mgr.list_profiles()
+            self.assertEqual(len(profiles), 2)
+            self.assertEqual(profiles[0].display_label, "[TG] Maverick (Main)")
+            self.assertEqual(profiles[1].display_label, "Viper (#1)")
+
+            # Persist active slot across restarts
+            mgr.set_active_slot(1)
+            self.assertEqual(mgr.get_active_slot(), 1)
+
+            # Test GUI profile combo & switching
+            win = MetalstormTrackerWindow(session_manager=mgr)
+            self.assertEqual(win.active_slot, 1)
+            self.assertEqual(win.profile_combo.count(), 2)
+            self.assertEqual(win.client.session.session_path, base / "session_1.json")
+
+            # Switch back to slot 0 (session.json)
+            win.client.session.access_expires_ms = 0  # avoid triggering network fetch
+            win.client.session.refresh_expires_ms = 0
+            win.active_slot = 0
+            win.client.switch_session(mgr.path_for_slot(0))
+            self.assertEqual(win.client.session.session_path, base / "session.json")
+            self.assertEqual(win.client.email, "main@test.com")
+            win.close()
+
+            # Delete alt slot 1 -> slot 0 remains untouched
+            next_slot = mgr.delete_slot(1)
+            self.assertEqual(next_slot, 0)
+            self.assertEqual(mgr.list_slots(), [0])
+            self.assertTrue((base / "session.json").exists())
+            self.assertFalse((base / "session_1.json").exists())
 
 
 if __name__ == "__main__":

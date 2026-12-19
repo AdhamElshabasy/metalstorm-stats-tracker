@@ -2,8 +2,10 @@
 __pycache__/
 *.py[cod]
 
-# Local user auth session & reference snapshot (never commit!)
+# Local user auth sessions & reference snapshot (never commit!)
 session.json
+session_*.json
+active_session.json
 metalstorm-dashboard_reference.html
 
 # Virtual environments

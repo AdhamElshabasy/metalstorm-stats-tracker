@@ -6,7 +6,7 @@ import os
 import tempfile
 import time
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -37,7 +37,7 @@ from metalstorm.core import (
     session_path_for_slot,
 )
 from metalstorm.ui import DARK_QSS, MetalstormTrackerWindow
-from metalstorm.ui.dialogs import OtpLoginDialog, UpdateDialog
+from metalstorm.ui.dialogs import AboutDialog, OtpLoginDialog, UpdateDialog
 from metalstorm.ui.widgets.aircraft_art import load_plane_pixmap
 
 
@@ -142,6 +142,36 @@ class TestMetalstormApp(unittest.TestCase):
             with self.assertRaises(AuthRequiredError):
                 reloaded.ensure_valid_token()
 
+            # Verify CloudFront stale-cache bypass on manual/5m refresh + 60s cooldown
+            reloaded.session.access_token = "tok_1"
+            reloaded.session.access_expires_ms = now_ms + 3600_000
+            reloaded.session.refresh_token = "ref_1"
+            reloaded.session.refresh_expires_ms = now_ms + 86400_000
+            reloaded.fetch_account_infos = MagicMock(return_value={})
+
+            cached_resp = MagicMock()
+            cached_resp.headers = {"X-Cache": "Hit from cloudfront", "Age": "45"}
+            cached_resp.json.return_value = {"accounts": {"acc-123": {"equipment": {}, "accountDetails": {}, "playerData": {}}}}
+            fresh_resp = MagicMock()
+            fresh_resp.headers = {"X-Cache": "Miss from cloudfront", "Age": "0"}
+            fresh_resp.json.return_value = {"accounts": {"acc-123": {"equipment": {}, "accountDetails": {}, "playerData": {}}}}
+
+            # bypass_cache=False (30s / 60s) must NOT rotate token
+            reloaded._authorized_request = MagicMock(return_value=cached_resp)
+            reloaded.refresh_access_token = MagicMock(return_value="tok_2")
+            reloaded.fetch_all_stats(bypass_cache=False)
+            reloaded.refresh_access_token.assert_not_called()
+
+            # bypass_cache=True (manual / 5m) rotates token once on stale CDN hit
+            reloaded._authorized_request = MagicMock(side_effect=[cached_resp, fresh_resp])
+            reloaded.fetch_all_stats(bypass_cache=True)
+            self.assertEqual(reloaded.refresh_access_token.call_count, 1)
+
+            # Immediate second call within 60s respects cooldown and does NOT rotate again
+            reloaded._authorized_request = MagicMock(return_value=cached_resp)
+            reloaded.fetch_all_stats(bypass_cache=True)
+            self.assertEqual(reloaded.refresh_access_token.call_count, 1)
+
             sample_account_data = {
                 "accountDetails": {
                     "accountId": "acc-123",
@@ -239,9 +269,27 @@ class TestMetalstormApp(unittest.TestCase):
             win.compare_view.col_b.set_level(12)
             self.assertEqual(win.settings.get("compare_level_a"), 20)
             self.assertEqual(win.settings.get("compare_level_b"), 12)
-            # Verify auto-refresh, tab index, filters, sorts, and analytics metric persist
-            win.auto_combo.setCurrentIndex(2)  # 60s
-            self.assertEqual(win.settings.get("auto_refresh_ms"), 60_000)
+            # Verify unified single-source-of-truth refresh model (3m global cooldown + 5m auto countdown)
+            self.assertFalse(win.is_auto_refresh_enabled())
+            win.settings.set(win._last_refresh_key(), time.time() - 60)  # 1m elapsed
+            win._on_one_second_tick()
+            # 2m left on 3m cooldown, 4m left on 5m auto countdown
+            self.assertGreaterEqual(win._manual_cooldown_seconds, 118)
+            self.assertLessEqual(win._manual_cooldown_seconds, 121)
+            self.assertGreaterEqual(win._auto_remaining_seconds, 238)
+            self.assertLessEqual(win._auto_remaining_seconds, 241)
+
+            win.auto_toggle_btn.setChecked(True)
+            win._on_auto_toggle_clicked()
+            self.assertTrue(win.is_auto_refresh_enabled())
+            self.assertEqual(win.auto_toggle_btn.text(), "Auto Refresh: ON")
+            self.assertEqual(win.auto_timer_pill.height(), win.auto_toggle_btn.height())
+            win.auto_toggle_btn.setChecked(False)
+            win._on_auto_toggle_clicked()
+            self.assertFalse(win.is_auto_refresh_enabled())
+            self.assertEqual(win.auto_toggle_btn.text(), "Auto Refresh: OFF")
+
+            # Verify tab index, filters, sorts, and analytics metric persist
             win.tabs.setCurrentIndex(3)
             self.assertEqual(win.settings.get("active_tab_index"), 3)
             win.fleet_view.sort_combo.setCurrentText("Win Rate")
@@ -250,7 +298,26 @@ class TestMetalstormApp(unittest.TestCase):
             self.assertEqual(win.settings.get("catalog_ownership_filter"), "Owned Only")
             win.analytics_view.metric_combo.setCurrentText("Win Rate %")
             self.assertEqual(win.settings.get("analytics_metric"), "Win Rate %")
-            win.auto_timer.stop()
+            win.analytics_view.set_range("30D")
+            self.assertEqual(win.settings.get("analytics_range"), "30D")
+            self.assertEqual(HistoryStore.MAX_SNAPSHOTS, 10_000)
+
+            # Verify range filtering (1D / 7D / 30D / 90D / All) with baseline snapshot
+            now_dt = datetime.now()
+            from metalstorm.core.history import StatSnapshot
+
+            win.history_store.snapshots = [
+                StatSnapshot((now_dt - timedelta(days=45)).isoformat(timespec="seconds"), "acc-123", "Mav", 500, 500, 50, 30, 5, 60.0, 4, 10, {}),
+                StatSnapshot((now_dt - timedelta(days=10)).isoformat(timespec="seconds"), "acc-123", "Mav", 700, 700, 90, 60, 12, 66.7, 5, 12, {}),
+                StatSnapshot((now_dt - timedelta(hours=3)).isoformat(timespec="seconds"), "acc-123", "Mav", 820, 850, 120, 84, 21, 70.0, 6, 18, {}),
+            ]
+            # 1D includes the 3h-ago snapshot + the 10d-ago preceding baseline = 2 snapshots
+            self.assertEqual(len(win.history_store.for_account_in_range("acc-123", days=1, now=now_dt)), 2)
+            # 30D includes 10d + 3h + 45d baseline = 3 snapshots
+            self.assertEqual(len(win.history_store.for_account_in_range("acc-123", days=30, now=now_dt)), 3)
+            # All returns all 3
+            self.assertEqual(len(win.history_store.for_account_in_range("acc-123", days=None, now=now_dt)), 3)
+            win.session_tick_timer.stop()
             win.fleet_view.inspector._art.repaint()
             win.catalog_view.inspector._art.repaint()
             win.analytics_view.chart.repaint()
@@ -278,6 +345,9 @@ class TestMetalstormApp(unittest.TestCase):
 
             win = MetalstormTrackerWindow(client=client)
             self.assertEqual(win.version_label.text(), f"v{__version__}")
+            self.assertEqual(win.about_btn.text(), "About")
+            about_dlg = AboutDialog(parent=win)
+            about_dlg.close()
             win.radar.set_mode("syncing")
             win.radar.repaint()
             win.scan_bar.start()

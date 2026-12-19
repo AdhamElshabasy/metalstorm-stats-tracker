@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -44,7 +44,7 @@ class StatSnapshot:
     def short_time(self) -> str:
         try:
             dt = datetime.fromisoformat(self.timestamp)
-            return dt.strftime("%m/%d %H:%M")
+            return dt.strftime("%m/%d ") + dt.strftime("%I:%M %p").lstrip("0")
         except ValueError:
             return self.timestamp[:16]
 
@@ -85,7 +85,7 @@ class StatSnapshot:
 class HistoryStore:
     """Appends and queries deduplicated stat snapshots for an account slot."""
 
-    MAX_SNAPSHOTS = 1000
+    MAX_SNAPSHOTS = 10_000
 
     def __init__(self, history_path: Path) -> None:
         self.history_path = Path(history_path)
@@ -147,6 +147,44 @@ class HistoryStore:
 
     def for_account(self, account_id: str) -> List[StatSnapshot]:
         return [s for s in self.snapshots if s.account_id == account_id]
+
+    def for_account_in_range(
+        self,
+        account_id: str,
+        days: Optional[int] = None,
+        now: Optional[datetime] = None,
+    ) -> List[StatSnapshot]:
+        """Return snapshots for account_id within the last `days` days (None = all).
+
+        When filtering by days, includes the single snapshot immediately preceding
+        the cutoff (if any) so deltas and charts have a clean starting baseline.
+        """
+        all_snaps = self.for_account(account_id)
+        if days is None or not all_snaps:
+            return all_snaps
+
+        ref_now = now or datetime.now()
+        cutoff = ref_now - timedelta(days=days)
+        in_window: List[StatSnapshot] = []
+        last_before: Optional[StatSnapshot] = None
+
+        for snap in all_snaps:
+            try:
+                ts = datetime.fromisoformat(snap.timestamp)
+                if ts.tzinfo is not None and cutoff.tzinfo is None:
+                    ts = ts.astimezone().replace(tzinfo=None)
+            except ValueError:
+                in_window.append(snap)
+                continue
+
+            if ts >= cutoff:
+                in_window.append(snap)
+            else:
+                last_before = snap
+
+        if in_window and last_before is not None:
+            return [last_before] + in_window
+        return in_window
 
     def latest_for_account(self, account_id: str) -> Optional[StatSnapshot]:
         items = self.for_account(account_id)

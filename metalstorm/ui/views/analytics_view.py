@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
@@ -61,6 +61,14 @@ class _MiniSummaryCard(QFrame):
 class AnalyticsView(QWidget):
     """Displays over-time trophy/win-rate progression charts and snapshot history log."""
 
+    RANGE_OPTIONS: List[tuple[str, Optional[int]]] = [
+        ("1D", 1),
+        ("7D", 7),
+        ("30D", 30),
+        ("90D", 90),
+        ("All", None),
+    ]
+
     def __init__(
         self,
         settings: Optional[SettingsStore] = None,
@@ -72,6 +80,10 @@ class AnalyticsView(QWidget):
         self._store: Optional[HistoryStore] = None
         self._account: Optional[AccountStats] = None
         self._on_cleared = on_history_cleared
+        saved_range = str(settings.get("analytics_range", "All")) if settings else "All"
+        valid_ranges = {lbl for lbl, _ in self.RANGE_OPTIONS}
+        self._active_range: str = saved_range if saved_range in valid_ranges else "All"
+        self._range_buttons: Dict[str, QPushButton] = {}
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 14, 16, 14)
@@ -86,7 +98,20 @@ class AnalyticsView(QWidget):
         hdr.addWidget(title)
         hdr.addStretch()
 
-        metric_lbl = QLabel("CHART METRIC:")
+        range_row = QHBoxLayout()
+        range_row.setSpacing(4)
+        for lbl, _days in self.RANGE_OPTIONS:
+            btn = QPushButton(lbl)
+            btn.setCheckable(True)
+            btn.setMinimumWidth(54)
+            btn.setStyleSheet("padding: 6px 8px; font-size: 12px;")
+            btn.clicked.connect(lambda _checked=False, k=lbl: self.set_range(k))
+            range_row.addWidget(btn)
+            self._range_buttons[lbl] = btn
+        hdr.addLayout(range_row)
+        self._sync_range_buttons()
+
+        metric_lbl = QLabel("METRIC:")
         metric_lbl.setObjectName("KpiTitle")
         hdr.addWidget(metric_lbl)
 
@@ -151,10 +176,36 @@ class AnalyticsView(QWidget):
         self._account = account
         self._render_all()
 
+    def set_range(self, label: str) -> None:
+        if label not in self._range_buttons:
+            return
+        self._active_range = label
+        if self._settings:
+            self._settings.set("analytics_range", label)
+        self._sync_range_buttons()
+        self._render_all()
+
+    def _sync_range_buttons(self) -> None:
+        for lbl, btn in self._range_buttons.items():
+            active = lbl == self._active_range
+            btn.setChecked(active)
+            btn.setObjectName("PrimaryButton" if active else "")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+
+    def _active_range_days(self) -> Optional[int]:
+        for lbl, days in self.RANGE_OPTIONS:
+            if lbl == self._active_range:
+                return days
+        return None
+
     def _snapshots(self) -> List[StatSnapshot]:
         if not self._store or not self._account:
             return []
-        return self._store.for_account(self._account.account_id)
+        return self._store.for_account_in_range(
+            self._account.account_id,
+            days=self._active_range_days(),
+        )
 
     def _render_all(self) -> None:
         snaps = self._snapshots()

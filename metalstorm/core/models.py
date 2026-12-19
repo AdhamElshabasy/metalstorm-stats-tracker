@@ -83,7 +83,7 @@ class AircraftStat:
             if ts > 1e12:
                 ts = ts / 1000.0
             dt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone()
-            return dt.strftime("%Y-%m-%d %H:%M")
+            return dt.strftime("%Y-%m-%d ") + dt.strftime("%I:%M %p").lstrip("0")
         except (ValueError, OSError, OverflowError):
             return str(self.unix_time_last_flown)
 

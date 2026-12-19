@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Dict, Optional
 
 from PyQt6.QtCore import Qt, QTimer
@@ -35,6 +36,7 @@ from metalstorm.core.models import AccountStats, AuthRequiredError
 from metalstorm.core.session import SessionManager
 from metalstorm.core.settings import SettingsStore
 from metalstorm.core.updater import ReleaseInfo, check_for_update, cleanup_old_executables
+from metalstorm.ui.dialogs.about_dialog import AboutDialog
 from metalstorm.ui.dialogs.otp_login import OtpLoginDialog
 from metalstorm.ui.dialogs.update_dialog import UpdateDialog
 from metalstorm.ui.views import (
@@ -84,6 +86,13 @@ class MetalstormTrackerWindow(QMainWindow):
         self._is_fetching = False
         self._otp_dialog_open = False
         self._update_dialog_open = False
+        self._base_status_text = "Ready."
+
+        # Single-source-of-truth refresh guardrails (derived from last_refresh_unix per slot)
+        self._auto_cycle_seconds = 300       # 5-minute auto-refresh interval
+        self._manual_cooldown_duration = 180 # 3-minute global minimum between refreshes
+        self._auto_remaining_seconds = self._compute_auto_remaining()
+        self._manual_cooldown_seconds = self._compute_slot_cooldown_remaining()
 
         self.setWindowTitle(f"Metalstorm Live Hangar & Stats Tracker v{__version__}")
         saved_w = int(self.settings.get("window_width", 1320))
@@ -92,14 +101,17 @@ class MetalstormTrackerWindow(QMainWindow):
         if bool(self.settings.get("window_maximized", False)):
             self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
 
-        self.auto_timer = QTimer(self)
-        self.auto_timer.timeout.connect(lambda: self.refresh_stats(from_auto_timer=True))
-
         self.session_tick_timer = QTimer(self)
-        self.session_tick_timer.timeout.connect(self._update_session_pill)
+        self.session_tick_timer.timeout.connect(self._on_one_second_tick)
         self.session_tick_timer.start(1000)
 
+        self._status_revert_timer = QTimer(self)
+        self._status_revert_timer.setSingleShot(True)
+        self._status_revert_timer.timeout.connect(self._restore_base_status)
+
         self._build_ui()
+        self._sync_auto_refresh_ui()
+        self._sync_refresh_button()
         self._refresh_profile_combo()
         self._update_session_pill()
 
@@ -173,26 +185,27 @@ class MetalstormTrackerWindow(QMainWindow):
         self.session_pill.setObjectName("SessionPillOffline")
         h_layout.addWidget(self.session_pill)
 
-        auto_lbl = QLabel("AUTO:")
-        auto_lbl.setObjectName("KpiTitle")
-        h_layout.addWidget(auto_lbl)
+        self.auto_toggle_btn = QPushButton("Auto Refresh: OFF")
+        self.auto_toggle_btn.setCheckable(True)
+        self.auto_toggle_btn.setFixedHeight(34)
+        self.auto_toggle_btn.setToolTip(
+            "Automatically refreshes live stats every 5 minutes (saved per account; default OFF)."
+        )
+        self.auto_toggle_btn.clicked.connect(self._on_auto_toggle_clicked)
+        h_layout.addWidget(self.auto_toggle_btn)
 
-        self.auto_combo = QComboBox()
-        self.auto_combo.addItem("Manual", 0)
-        self.auto_combo.addItem("30s", 30_000)
-        self.auto_combo.addItem("60s", 60_000)
-        self.auto_combo.addItem("5m", 300_000)
-        saved_auto = int(self.settings.get("auto_refresh_ms", 0))
-        auto_idx = self.auto_combo.findData(saved_auto)
-        if auto_idx >= 0:
-            self.auto_combo.setCurrentIndex(auto_idx)
-        if saved_auto > 0:
-            self.auto_timer.start(saved_auto)
-        self.auto_combo.currentIndexChanged.connect(self._on_auto_interval_changed)
-        h_layout.addWidget(self.auto_combo)
+        self.auto_timer_pill = QLabel("↻ 05:00")
+        self.auto_timer_pill.setObjectName("ChipAccent")
+        self.auto_timer_pill.setFixedHeight(34)
+        self.auto_timer_pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.auto_timer_pill.setToolTip("Next 5-minute auto-refresh rotation")
+        self.auto_timer_pill.setVisible(False)
+        h_layout.addWidget(self.auto_timer_pill)
 
         self.refresh_btn = QPushButton("Refresh Stats")
         self.refresh_btn.setObjectName("PrimaryButton")
+        self.refresh_btn.setFixedHeight(34)
+        self.refresh_btn.setToolTip("Fetch live stats immediately (3-minute cooldown between refreshes)")
         self.refresh_btn.clicked.connect(lambda: self.refresh_stats(from_auto_timer=False))
         h_layout.addWidget(self.refresh_btn)
 
@@ -266,6 +279,17 @@ class MetalstormTrackerWindow(QMainWindow):
         self.setStatusBar(self.status_bar)
         self.status_bar.showMessage("Ready.")
 
+        self.about_btn = QPushButton("About")
+        self.about_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.about_btn.setStyleSheet(
+            "QPushButton { font-size: 11.5px; font-weight: 700; color: #c8dced;"
+            "background-color: #0b1622; border: 1px solid #1e374d;"
+            "border-radius: 4px; padding: 2px 10px; margin-right: 4px; }"
+            "QPushButton:hover { color: #6ee2ff; border-color: #5ad9ff; background-color: #102436; }"
+        )
+        self.about_btn.clicked.connect(self._show_about_dialog)
+        self.status_bar.addPermanentWidget(self.about_btn)
+
         self.version_label = QLabel(f"v{__version__}")
         self.version_label.setObjectName("Chip")
         self.version_label.setStyleSheet(
@@ -324,8 +348,19 @@ class MetalstormTrackerWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def _startup_flow(self) -> None:
+        # Load cached stats & last sync timestamp immediately if present
+        cached = self.client.load_cached_stats()
+        if cached:
+            self._apply_loaded_accounts(cached, record_history=False)
+
         if self.client.has_active_session():
-            self.refresh_stats(from_auto_timer=False)
+            # Respect persistent 3-minute cooldown across restarts to prevent refresh abuse
+            self._manual_cooldown_seconds = self._compute_slot_cooldown_remaining()
+            self._auto_remaining_seconds = self._compute_auto_remaining()
+            self._sync_auto_refresh_ui()
+            self._sync_refresh_button()
+            if self._manual_cooldown_seconds <= 0 or not cached:
+                self.refresh_stats(from_auto_timer=False, force=(not cached))
         else:
             self._prompt_otp_login(
                 auto_send_otp=False,
@@ -371,25 +406,112 @@ class MetalstormTrackerWindow(QMainWindow):
         if not self._is_fetching:
             self.radar.set_mode("active" if active else "offline")
 
-    def _on_auto_interval_changed(self) -> None:
-        interval_ms = int(self.auto_combo.currentData() or 0)
-        self.settings.set("auto_refresh_ms", interval_ms)
-        if interval_ms > 0:
-            self.auto_timer.start(interval_ms)
-            self.status_bar.showMessage(f"Auto-refresh enabled ({self.auto_combo.currentText()}).")
-        else:
-            self.auto_timer.stop()
-            self.status_bar.showMessage("Auto-refresh disabled (manual mode).")
+    def _set_base_status(self, message: str) -> None:
+        self._base_status_text = message
+        self._status_revert_timer.stop()
+        self.status_bar.showMessage(message)
 
-    def refresh_stats(self, from_auto_timer: bool = False) -> None:
-        """Refresh stats directly if session is active; otherwise trigger OTP popup."""
+    def _show_transient_status(self, message: str, duration_ms: int = 3500) -> None:
+        self.status_bar.showMessage(message)
+        self._status_revert_timer.start(duration_ms)
+
+    def _restore_base_status(self) -> None:
+        self.status_bar.showMessage(self._base_status_text)
+
+    def _auto_setting_key(self) -> str:
+        return f"auto_refresh_enabled_slot_{self.active_slot}"
+
+    def _last_refresh_key(self) -> str:
+        return f"last_refresh_unix_slot_{self.active_slot}"
+
+    def _seconds_since_last_refresh(self) -> Optional[float]:
+        last_ts = self.settings.get(self._last_refresh_key(), 0)
+        if not isinstance(last_ts, (int, float)) or last_ts <= 0:
+            return None
+        return max(0.0, time.time() - float(last_ts))
+
+    def _compute_auto_remaining(self) -> int:
+        elapsed = self._seconds_since_last_refresh()
+        if elapsed is None:
+            return self._auto_cycle_seconds
+        return max(0, int(self._auto_cycle_seconds - elapsed))
+
+    def _compute_slot_cooldown_remaining(self) -> int:
+        elapsed = self._seconds_since_last_refresh()
+        if elapsed is None:
+            return 0
+        return max(0, int(self._manual_cooldown_duration - elapsed))
+
+    def is_auto_refresh_enabled(self) -> bool:
+        return bool(self.settings.get(self._auto_setting_key(), False))
+
+    def _on_auto_toggle_clicked(self) -> None:
+        enabled = self.auto_toggle_btn.isChecked()
+        self.settings.set(self._auto_setting_key(), enabled)
+        self._auto_remaining_seconds = self._compute_auto_remaining()
+        self._sync_auto_refresh_ui()
+        if enabled:
+            self._show_transient_status("Auto-refresh ON (refreshes every 5 minutes).")
+            if self._auto_remaining_seconds <= 0 and self.client.has_active_session():
+                self.refresh_stats(from_auto_timer=True)
+        else:
+            self._show_transient_status("Auto-refresh OFF (manual mode).")
+
+    def _sync_auto_refresh_ui(self) -> None:
+        enabled = self.is_auto_refresh_enabled()
+        self.auto_toggle_btn.blockSignals(True)
+        self.auto_toggle_btn.setChecked(enabled)
+        self.auto_toggle_btn.setText("Auto Refresh: ON" if enabled else "Auto Refresh: OFF")
+        self.auto_toggle_btn.setObjectName("PrimaryButton" if enabled else "")
+        self.auto_toggle_btn.style().unpolish(self.auto_toggle_btn)
+        self.auto_toggle_btn.style().polish(self.auto_toggle_btn)
+        self.auto_toggle_btn.blockSignals(False)
+
+        mins, secs = divmod(self._auto_remaining_seconds, 60)
+        self.auto_timer_pill.setText(f"↻ {mins:02d}:{secs:02d}")
+        self.auto_timer_pill.setVisible(enabled)
+
+    def _sync_refresh_button(self) -> None:
+        if self._is_fetching:
+            self.refresh_btn.setEnabled(False)
+            self.refresh_btn.setText("Refreshing...")
+        elif self._manual_cooldown_seconds > 0:
+            mins, secs = divmod(self._manual_cooldown_seconds, 60)
+            self.refresh_btn.setEnabled(False)
+            self.refresh_btn.setText(f"Refresh ({mins}:{secs:02d})")
+        else:
+            self.refresh_btn.setEnabled(True)
+            self.refresh_btn.setText("Refresh Stats")
+
+    def _on_one_second_tick(self) -> None:
+        self._update_session_pill()
+
+        # Single source of truth: compute both countdowns from last_refresh_unix
+        self._manual_cooldown_seconds = self._compute_slot_cooldown_remaining()
+        self._sync_refresh_button()
+
+        self._auto_remaining_seconds = self._compute_auto_remaining()
+        if self.is_auto_refresh_enabled():
+            mins, secs = divmod(self._auto_remaining_seconds, 60)
+            self.auto_timer_pill.setText(f"↻ {mins:02d}:{secs:02d}")
+            if self._auto_remaining_seconds <= 0 and self.client.has_active_session():
+                self.refresh_stats(from_auto_timer=True)
+
+    def refresh_stats(self, from_auto_timer: bool = False, force: bool = False) -> None:
+        """Refresh stats directly if session is active and cooldown elapsed; else prompt OTP."""
         if self._is_fetching or self._otp_dialog_open:
+            return
+
+        # Global 3-minute guardrail across startup, manual, and auto refreshes
+        if not force and self._compute_slot_cooldown_remaining() > 0:
+            self._manual_cooldown_seconds = self._compute_slot_cooldown_remaining()
+            self._sync_refresh_button()
             return
 
         if not self.client.has_active_session():
             if from_auto_timer:
-                self.auto_timer.stop()
-                self.auto_combo.setCurrentIndex(0)
+                self.settings.set(self._auto_setting_key(), False)
+                self._sync_auto_refresh_ui()
             self._prompt_otp_login(
                 auto_send_otp=bool(self.client.email),
                 reason_text=(
@@ -403,11 +525,10 @@ class MetalstormTrackerWindow(QMainWindow):
         self._is_fetching = True
         self.radar.set_mode("syncing")
         self.scan_bar.start()
-        self.refresh_btn.setEnabled(False)
-        self.refresh_btn.setText("Refreshing...")
+        self._sync_refresh_button()
         self.status_bar.showMessage("Fetching live telemetry from playmetalstorm.com...")
 
-        self._worker = ApiWorker(self.client.fetch_all_stats, self)
+        self._worker = ApiWorker(lambda: self.client.fetch_all_stats(bypass_cache=True), self)
         self._worker.finished_ok.connect(self._on_stats_fetched)
         self._worker.failed.connect(lambda exc: self._on_stats_failed(exc, from_auto_timer))
         self._worker.start()
@@ -415,14 +536,22 @@ class MetalstormTrackerWindow(QMainWindow):
     def _on_stats_fetched(self, accounts: Dict[str, AccountStats]) -> None:
         self._is_fetching = False
         self.scan_bar.stop()
-        self.refresh_btn.setEnabled(True)
-        self.refresh_btn.setText("Refresh Stats")
+        # Single timestamp updates both the 3m global cooldown and the 5m auto-refresh clock
+        self.settings.set(self._last_refresh_key(), time.time())
+        self._manual_cooldown_seconds = self._manual_cooldown_duration
+        self._auto_remaining_seconds = self._auto_cycle_seconds
+        self._sync_auto_refresh_ui()
+        self._sync_refresh_button()
+        self._apply_loaded_accounts(accounts, record_history=True)
+
+    def _apply_loaded_accounts(self, accounts: Dict[str, AccountStats], record_history: bool = True) -> None:
         self.accounts = accounts
         self._refresh_profile_combo()
         self._update_session_pill()
 
         for acc_id, acc in accounts.items():
-            self.history_store.record(acc)
+            if record_history:
+                self.history_store.record(acc)
             bkey = f"{self.active_slot}:{acc_id}"
             if bkey not in self.baselines:
                 self.baselines[bkey] = {
@@ -444,22 +573,22 @@ class MetalstormTrackerWindow(QMainWindow):
         self._render_current_account()
         acc = self._current_account()
         if acc:
-            self.status_bar.showMessage(
-                f"SYNCED {acc.fetched_at.strftime('%H:%M:%S')}  |  "
+            synced_str = acc.fetched_at.strftime("%I:%M:%S %p").lstrip("0")
+            self._set_base_status(
+                f"SYNCED {synced_str}  |  "
                 f"ENLISTED: {acc.creation_time}  |  LAST GAME SESSION: {acc.last_session_time}"
             )
 
     def _on_stats_failed(self, exc: Exception, from_auto_timer: bool) -> None:
         self._is_fetching = False
         self.scan_bar.stop()
-        self.refresh_btn.setEnabled(True)
-        self.refresh_btn.setText("Refresh Stats")
+        self._sync_refresh_button()
         self._update_session_pill()
 
         if isinstance(exc, AuthRequiredError):
             if from_auto_timer:
-                self.auto_timer.stop()
-                self.auto_combo.setCurrentIndex(0)
+                self.settings.set(self._auto_setting_key(), False)
+                self._sync_auto_refresh_ui()
             self._prompt_otp_login(
                 auto_send_otp=bool(self.client.email),
                 reason_text=(
@@ -493,7 +622,7 @@ class MetalstormTrackerWindow(QMainWindow):
 
         if accepted:
             self.session_manager.set_active_slot(self.active_slot)
-            self.refresh_stats(from_auto_timer=False)
+            self.refresh_stats(from_auto_timer=False, force=True)
         else:
             self.status_bar.showMessage("Login cancelled. Click 'Refresh Stats' when ready to sign in.")
 
@@ -532,12 +661,20 @@ class MetalstormTrackerWindow(QMainWindow):
         self.settings = SettingsStore(base_dir=self.session_manager.base_dir)
         self.accounts.clear()
         self._clear_displayed_data()
+        self._manual_cooldown_seconds = self._compute_slot_cooldown_remaining()
+        self._auto_remaining_seconds = self._compute_auto_remaining()
+        self._sync_auto_refresh_ui()
+        self._sync_refresh_button()
         self._refresh_profile_combo()
         self._update_session_pill()
-        self.status_bar.showMessage(
+        cached = self.client.load_cached_stats()
+        if cached:
+            self._apply_loaded_accounts(cached, record_history=False)
+        self._show_transient_status(
             f"Switched to {self.session_manager.path_for_slot(self.active_slot).name}."
         )
-        self.refresh_stats(from_auto_timer=False)
+        if self._manual_cooldown_seconds <= 0 or not cached:
+            self.refresh_stats(from_auto_timer=False, force=(not cached))
 
     def _add_alt_account(self) -> None:
         """Prompt Email + OTP login to add a new alt account in session_1.json, session_2.json, etc."""
@@ -572,7 +709,7 @@ class MetalstormTrackerWindow(QMainWindow):
             self._clear_displayed_data()
             self._refresh_profile_combo()
             self._update_session_pill()
-            self.refresh_stats(from_auto_timer=False)
+            self.refresh_stats(from_auto_timer=False, force=True)
         else:
             # Clean up any partial file if the user cancelled before completing OTP
             if new_slot > 0 and new_path.exists() and not temp_client.has_active_session():
@@ -602,8 +739,8 @@ class MetalstormTrackerWindow(QMainWindow):
             card.set_data("—", "")
 
     def _sign_out(self) -> None:
-        self.auto_timer.stop()
-        self.auto_combo.setCurrentIndex(0)
+        self.settings.set(self._auto_setting_key(), False)
+        self._sync_auto_refresh_ui()
 
         slots = self.session_manager.list_slots()
         if len(slots) > 1:
@@ -625,6 +762,7 @@ class MetalstormTrackerWindow(QMainWindow):
         self.accounts.clear()
         self.baselines.clear()
         self._clear_displayed_data()
+        self._sync_auto_refresh_ui()
         self._refresh_profile_combo()
         self._update_session_pill()
         self.status_bar.showMessage("Signed out.")
@@ -663,7 +801,7 @@ class MetalstormTrackerWindow(QMainWindow):
             "wins": acc.total_wins,
         }
         self._render_current_account()
-        self.status_bar.showMessage("Session delta baseline reset to current stats.")
+        self._show_transient_status("Session delta baseline reset to current stats.")
 
     def _render_current_account(self) -> None:
         acc = self._current_account()
@@ -746,9 +884,13 @@ class MetalstormTrackerWindow(QMainWindow):
         self.settings.set("compare_level_a", int(lvl_a))
         self.settings.set("compare_level_b", int(lvl_b))
 
+    def _show_about_dialog(self) -> None:
+        dlg = AboutDialog(parent=self)
+        dlg.exec()
+
     def _copy_raw_json(self) -> None:
         QApplication.clipboard().setText(self.raw_text.toPlainText())
-        self.status_bar.showMessage("Raw JSON copied to clipboard.", 3000)
+        self._show_transient_status("Raw JSON copied to clipboard.", 3000)
 
     def closeEvent(self, event) -> None:
         self.settings.set("window_maximized", bool(self.isMaximized()))

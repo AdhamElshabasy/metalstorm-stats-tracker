@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 from pathlib import Path
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
@@ -26,13 +28,14 @@ def _format_timestamp(val: Any) -> str:
     if isinstance(val, (int, float)):
         try:
             ts = val / 1000.0 if val > 1e12 else float(val)
-            return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")
+            dt = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone()
+            return dt.strftime("%Y-%m-%d ") + dt.strftime("%I:%M %p").lstrip("0")
         except (ValueError, OSError, OverflowError):
             return str(val)
     text = str(val)
     try:
         dt = datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone()
-        return dt.strftime("%Y-%m-%d %H:%M")
+        return dt.strftime("%Y-%m-%d ") + dt.strftime("%I:%M %p").lstrip("0")
     except ValueError:
         return text
 
@@ -40,8 +43,11 @@ def _format_timestamp(val: Any) -> str:
 class MetalstormClient:
     """Handles Starform ID Email+OTP authentication, token refresh, and stats fetching."""
 
+    CACHE_BYPASS_COOLDOWN_SECONDS = 15
+
     def __init__(self, session_path: Path = DEFAULT_SESSION_PATH) -> None:
         self.session = SessionStore(session_path=session_path)
+        self._last_cache_bypass_ts: float = 0.0
         self.http = requests.Session()
         self.http.headers.update(
             {
@@ -283,16 +289,84 @@ class MetalstormClient:
         except Exception:
             return {}
 
-    def fetch_all_stats(self) -> Dict[str, AccountStats]:
-        """Fetch all player and aircraft stats for every Metalstorm account under this login."""
+    def fetch_all_stats(self, bypass_cache: bool = False) -> Dict[str, AccountStats]:
+        """Fetch all player and aircraft stats for every Metalstorm account under this login.
+
+        When bypass_cache=True (used on startup, manual Refresh, and 5m auto-refresh),
+        if CloudFront returns a cached response (X-Cache: Hit, Age > 15s) and a valid
+        refresh token exists, silently rotates the access token and re-fetches live stats.
+        """
         account_infos = self.fetch_account_infos()
         resp = self._authorized_request("GET", "/stats/users/my")
+
+        if bypass_cache and self._is_stale_cdn_hit(resp):
+            now_mono = time.monotonic()
+            if (
+                self.session.is_refresh_token_valid()
+                and (now_mono - self._last_cache_bypass_ts) >= self.CACHE_BYPASS_COOLDOWN_SECONDS
+            ):
+                try:
+                    self.refresh_access_token()
+                    self._last_cache_bypass_ts = now_mono
+                    resp = self._authorized_request("GET", "/stats/users/my")
+                except Exception:
+                    pass
+
         body = resp.json()
         accounts_raw = body.get("accounts") or {}
         if not isinstance(accounts_raw, dict) or not accounts_raw:
             raise MetalstormAPIError("No Metalstorm account stats were found for this email.")
 
         fetched_at = datetime.now()
+        parsed = self._parse_all_accounts(accounts_raw, account_infos, fetched_at)
+        self._save_local_cache(accounts_raw, account_infos, fetched_at)
+        return parsed
+
+    def load_cached_stats(self) -> Optional[Dict[str, AccountStats]]:
+        """Load the last locally cached stats payload for this session slot, if available."""
+        cache_path = self._cache_path()
+        if not cache_path.exists():
+            return None
+        try:
+            payload = json.loads(cache_path.read_text(encoding="utf-8"))
+            accounts_raw = payload.get("accounts") or {}
+            account_infos = payload.get("account_infos") or {}
+            ts_str = payload.get("fetched_at")
+            fetched_at = datetime.fromisoformat(ts_str) if ts_str else datetime.now()
+            if not isinstance(accounts_raw, dict) or not accounts_raw:
+                return None
+            return self._parse_all_accounts(accounts_raw, account_infos, fetched_at, update_session=False)
+        except Exception:
+            return None
+
+    def _cache_path(self) -> Path:
+        stem = self.session.session_path.stem  # session or session_1
+        suffix = stem[len("session") :]
+        return self.session.session_path.parent / f"cache{suffix}.json"
+
+    def _save_local_cache(
+        self,
+        accounts_raw: Dict[str, Any],
+        account_infos: Dict[str, Dict[str, Any]],
+        fetched_at: datetime,
+    ) -> None:
+        try:
+            payload = {
+                "fetched_at": fetched_at.isoformat(timespec="seconds"),
+                "account_infos": account_infos,
+                "accounts": accounts_raw,
+            }
+            self._cache_path().write_text(json.dumps(payload), encoding="utf-8")
+        except Exception:
+            pass
+
+    def _parse_all_accounts(
+        self,
+        accounts_raw: Dict[str, Any],
+        account_infos: Dict[str, Dict[str, Any]],
+        fetched_at: datetime,
+        update_session: bool = True,
+    ) -> Dict[str, AccountStats]:
         parsed: Dict[str, AccountStats] = {}
         for account_id, acc_data in accounts_raw.items():
             if not isinstance(acc_data, dict):
@@ -300,13 +374,14 @@ class MetalstormClient:
             info = account_infos.get(account_id) or {}
             parsed[account_id] = self.parse_account_stats(account_id, acc_data, info, fetched_at)
 
-        if self.session.selected_account_id not in parsed and parsed:
-            self.session.selected_account_id = next(iter(parsed.keys()))
+        if update_session:
+            if self.session.selected_account_id not in parsed and parsed:
+                self.session.selected_account_id = next(iter(parsed.keys()))
 
-        active_acc = parsed.get(self.session.selected_account_id or "")
-        if active_acc and active_acc.display_callsign:
-            self.session.callsign = active_acc.display_callsign
-        self.session.save()
+            active_acc = parsed.get(self.session.selected_account_id or "")
+            if active_acc and active_acc.display_callsign:
+                self.session.callsign = active_acc.display_callsign
+            self.session.save()
 
         return parsed
 
@@ -441,6 +516,18 @@ class MetalstormClient:
             xp=int(xp_val) if xp_val is not None else None,
             equipped_family_id=str(equipped_family) if equipped_family else None,
         )
+
+    @staticmethod
+    def _is_stale_cdn_hit(resp: requests.Response) -> bool:
+        """Return True if CloudFront served a cached response older than 15 seconds."""
+        x_cache = str(resp.headers.get("X-Cache") or "").lower()
+        if "hit" not in x_cache:
+            return False
+        try:
+            age = int(resp.headers.get("Age") or 0)
+        except ValueError:
+            age = 0
+        return age > 15
 
     @staticmethod
     def _collect_scalars(

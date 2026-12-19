@@ -90,6 +90,10 @@ class MetalstormTrackerWindow(QMainWindow):
         self.auto_timer = QTimer(self)
         self.auto_timer.timeout.connect(lambda: self.refresh_stats(from_auto_timer=True))
 
+        self.session_tick_timer = QTimer(self)
+        self.session_tick_timer.timeout.connect(self._update_session_pill)
+        self.session_tick_timer.start(1000)
+
         self._build_ui()
         self._refresh_profile_combo()
         self._update_session_pill()
@@ -339,10 +343,13 @@ class MetalstormTrackerWindow(QMainWindow):
     def _update_session_pill(self) -> None:
         text = self.client.session_status_text()
         self.session_pill.setText(text)
+        self.session_pill.setToolTip(self.client.session.status_tooltip())
         active = self.client.has_active_session()
-        self.session_pill.setObjectName("SessionPillActive" if active else "SessionPillOffline")
-        self.session_pill.style().unpolish(self.session_pill)
-        self.session_pill.style().polish(self.session_pill)
+        target_name = "SessionPillActive" if active else "SessionPillOffline"
+        if self.session_pill.objectName() != target_name:
+            self.session_pill.setObjectName(target_name)
+            self.session_pill.style().unpolish(self.session_pill)
+            self.session_pill.style().polish(self.session_pill)
         if not self._is_fetching:
             self.radar.set_mode("active" if active else "offline")
 

@@ -200,13 +200,35 @@ class SessionStore:
 
     def status_text(self) -> str:
         if self.is_access_token_valid(buffer_seconds=0):
-            mins = max(1, int((self.access_expires_ms - now_ms()) / 60000))
-            if mins >= 120:
-                return f"Session active ({mins // 60}h left)"
-            return f"Session active ({mins}m left)"
+            rem_sec = max(0, int((self.access_expires_ms - now_ms()) // 1000))
+            hrs, rem = divmod(rem_sec, 3600)
+            mins, secs = divmod(rem, 60)
+            return f"Session active ({hrs:02d}:{mins:02d}:{secs:02d})"
         if self.is_refresh_token_valid():
             return "Session active (auto-refresh ready)"
         return "Not logged in"
+
+    def status_tooltip(self) -> str:
+        if self.is_access_token_valid(buffer_seconds=0):
+            if self.is_refresh_token_valid():
+                ref_sec = max(0, int((self.refresh_expires_ms - now_ms()) // 1000))
+                days, rem = divmod(ref_sec, 86400)
+                hrs = rem // 3600
+                return (
+                    "Access token countdown. When it reaches 00:00:00, your session "
+                    "auto-renews silently on the next refresh — no OTP needed.\n"
+                    f"Full refresh session valid for: {days}d {hrs}h."
+                )
+            return "Access token countdown. When it expires, OTP login will be requested."
+        if self.is_refresh_token_valid():
+            ref_sec = max(0, int((self.refresh_expires_ms - now_ms()) // 1000))
+            days, rem = divmod(ref_sec, 86400)
+            hrs = rem // 3600
+            return (
+                "Access token expired, but your refresh token is still valid.\n"
+                f"Click Refresh Stats to renew silently (no OTP needed). Valid for {days}d {hrs}h."
+            )
+        return "Not logged in. Click Refresh Stats to sign in with Email + OTP."
 
 
 class SessionManager:

@@ -1,0 +1,499 @@
+"""Main application window for the Metalstorm Live Stats Tracker."""
+
+from __future__ import annotations
+
+import json
+from typing import Dict, Optional
+
+from PyQt6.QtCore import QTimer
+from PyQt6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QStatusBar,
+    QTableWidget,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from metalstorm.core.catalog import AIRCRAFT_CATALOG
+from metalstorm.core.client import MetalstormClient
+from metalstorm.core.models import AccountStats, AuthRequiredError
+from metalstorm.ui.dialogs.otp_login import OtpLoginDialog
+from metalstorm.ui.views import CareerCardsView, FleetView, FullCatalogView
+from metalstorm.ui.widgets.animations import RadarWidget, ScanProgressBar
+from metalstorm.ui.widgets.cards import KpiCard
+from metalstorm.ui.widgets.table_items import SortableItem
+from metalstorm.ui.workers import ApiWorker
+
+
+class MetalstormTrackerWindow(QMainWindow):
+    def __init__(self, client: Optional[MetalstormClient] = None) -> None:
+        super().__init__()
+        self.client = client or MetalstormClient()
+        self.accounts: Dict[str, AccountStats] = {}
+        self.baselines: Dict[str, Dict[str, int]] = {}
+        self._worker: Optional[ApiWorker] = None
+        self._is_fetching = False
+        self._otp_dialog_open = False
+
+        self.setWindowTitle("Metalstorm Live Hangar & Stats Tracker")
+        self.resize(1320, 860)
+
+        self.auto_timer = QTimer(self)
+        self.auto_timer.timeout.connect(lambda: self.refresh_stats(from_auto_timer=True))
+
+        self._build_ui()
+        self._update_session_pill()
+
+        QTimer.singleShot(150, self._startup_flow)
+
+    def _build_ui(self) -> None:
+        central = QWidget()
+        self.setCentralWidget(central)
+        main_layout = QVBoxLayout(central)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+
+        # ---- Top Header Bar ----
+        header = QFrame()
+        header.setObjectName("HeaderBar")
+        h_layout = QHBoxLayout(header)
+        h_layout.setContentsMargins(20, 12, 20, 12)
+        h_layout.setSpacing(12)
+
+        self.radar = RadarWidget(size=36)
+        h_layout.addWidget(self.radar)
+
+        title_col = QVBoxLayout()
+        title_col.setSpacing(1)
+        eyebrow = QLabel("METALSTORM TELEMETRY")
+        eyebrow.setObjectName("Eyebrow")
+        title_col.addWidget(eyebrow)
+
+        title_lbl = QLabel("LIVE HANGAR")
+        title_lbl.setObjectName("AppTitle")
+        title_col.addWidget(title_lbl)
+        h_layout.addLayout(title_col)
+
+        self.pilot_badge = QLabel("NOT SIGNED IN")
+        self.pilot_badge.setObjectName("PilotBadge")
+        h_layout.addWidget(self.pilot_badge)
+
+        self.account_combo = QComboBox()
+        self.account_combo.setVisible(False)
+        self.account_combo.currentIndexChanged.connect(self._on_account_changed)
+        h_layout.addWidget(self.account_combo)
+
+        h_layout.addStretch()
+
+        self.session_pill = QLabel("Not logged in")
+        self.session_pill.setObjectName("SessionPillOffline")
+        h_layout.addWidget(self.session_pill)
+
+        auto_lbl = QLabel("AUTO:")
+        auto_lbl.setObjectName("KpiTitle")
+        h_layout.addWidget(auto_lbl)
+
+        self.auto_combo = QComboBox()
+        self.auto_combo.addItem("Manual", 0)
+        self.auto_combo.addItem("30s", 30_000)
+        self.auto_combo.addItem("60s", 60_000)
+        self.auto_combo.addItem("5m", 300_000)
+        self.auto_combo.currentIndexChanged.connect(self._on_auto_interval_changed)
+        h_layout.addWidget(self.auto_combo)
+
+        self.refresh_btn = QPushButton("Refresh Stats")
+        self.refresh_btn.setObjectName("PrimaryButton")
+        self.refresh_btn.clicked.connect(lambda: self.refresh_stats(from_auto_timer=False))
+        h_layout.addWidget(self.refresh_btn)
+
+        self.logout_btn = QPushButton("Sign Out")
+        self.logout_btn.setObjectName("DangerButton")
+        self.logout_btn.clicked.connect(self._sign_out)
+        h_layout.addWidget(self.logout_btn)
+
+        main_layout.addWidget(header)
+
+        # ---- Animated HUD Scan Progress Bar ----
+        self.scan_bar = ScanProgressBar()
+        main_layout.addWidget(self.scan_bar)
+
+        # ---- Main Content Area ----
+        content = QWidget()
+        c_layout = QVBoxLayout(content)
+        c_layout.setContentsMargins(18, 14, 18, 12)
+        c_layout.setSpacing(12)
+
+        kpi_grid = QGridLayout()
+        kpi_grid.setSpacing(10)
+        self.kpi_trophies = KpiCard("Total Trophies")
+        self.kpi_peak = KpiCard("Peak Trophies")
+        self.kpi_matches = KpiCard("Total Matches")
+        self.kpi_winrate = KpiCard("Overall Win Rate")
+        self.kpi_aircraft = KpiCard("Fleet Unlocked")
+
+        kpi_grid.addWidget(self.kpi_trophies, 0, 0)
+        kpi_grid.addWidget(self.kpi_peak, 0, 1)
+        kpi_grid.addWidget(self.kpi_matches, 0, 2)
+        kpi_grid.addWidget(self.kpi_winrate, 0, 3)
+        kpi_grid.addWidget(self.kpi_aircraft, 0, 4)
+        c_layout.addLayout(kpi_grid)
+
+        self.tabs = QTabWidget()
+        c_layout.addWidget(self.tabs, stretch=1)
+
+        self.fleet_view = FleetView(on_reset_baseline=self._reset_session_baseline)
+        self.catalog_view = FullCatalogView()
+        self.career_cards_view = CareerCardsView()
+
+        self.tabs.addTab(self.fleet_view, "Your Fleet")
+        self.tabs.addTab(self.catalog_view, f"All Aircraft ({len(AIRCRAFT_CATALOG)})")
+        self.tabs.addTab(self.career_cards_view, "Career Cards")
+        self.tabs.addTab(self._build_career_table_tab(), "All Stats (Table)")
+        self.tabs.addTab(self._build_raw_tab(), "Raw JSON")
+
+        main_layout.addWidget(content, stretch=1)
+
+        self.status_bar = QStatusBar()
+        self.setStatusBar(self.status_bar)
+        self.status_bar.showMessage("Ready.")
+
+    def _build_career_table_tab(self) -> QWidget:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(10)
+
+        self.career_filter = QLineEdit()
+        self.career_filter.setPlaceholderText("Search any raw stat field...")
+        self.career_filter.textChanged.connect(self._render_career_table)
+        layout.addWidget(self.career_filter)
+
+        self.career_table = QTableWidget()
+        self.career_table.setColumnCount(2)
+        self.career_table.setHorizontalHeaderLabels(["Stat / Field", "Value"])
+        self.career_table.setAlternatingRowColors(True)
+        self.career_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.career_table.setSortingEnabled(True)
+        self.career_table.verticalHeader().setVisible(False)
+        self.career_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.career_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        layout.addWidget(self.career_table, stretch=1)
+        return tab
+
+    def _build_raw_tab(self) -> QWidget:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(10)
+
+        top = QHBoxLayout()
+        hint = QLabel("Complete raw stats payload returned by playmetalstorm.com:")
+        hint.setStyleSheet("color: #7fa3b5;")
+        top.addWidget(hint)
+        top.addStretch()
+        copy_btn = QPushButton("Copy JSON")
+        copy_btn.clicked.connect(self._copy_raw_json)
+        top.addWidget(copy_btn)
+        layout.addLayout(top)
+
+        self.raw_text = QPlainTextEdit()
+        self.raw_text.setReadOnly(True)
+        layout.addWidget(self.raw_text, stretch=1)
+        return tab
+
+    # ------------------------------------------------------------------
+    # Startup, Auth & Refresh Flow
+    # ------------------------------------------------------------------
+
+    def _startup_flow(self) -> None:
+        if self.client.has_active_session():
+            self.refresh_stats(from_auto_timer=False)
+        else:
+            self._prompt_otp_login(
+                auto_send_otp=False,
+                reason_text="Sign in with your Metalstorm email to load your live stats.",
+            )
+
+    def _update_session_pill(self) -> None:
+        text = self.client.session_status_text()
+        self.session_pill.setText(text)
+        active = self.client.has_active_session()
+        self.session_pill.setObjectName("SessionPillActive" if active else "SessionPillOffline")
+        self.session_pill.style().unpolish(self.session_pill)
+        self.session_pill.style().polish(self.session_pill)
+        if not self._is_fetching:
+            self.radar.set_mode("active" if active else "offline")
+
+    def _on_auto_interval_changed(self) -> None:
+        interval_ms = int(self.auto_combo.currentData() or 0)
+        if interval_ms > 0:
+            self.auto_timer.start(interval_ms)
+            self.status_bar.showMessage(f"Auto-refresh enabled ({self.auto_combo.currentText()}).")
+        else:
+            self.auto_timer.stop()
+            self.status_bar.showMessage("Auto-refresh disabled (manual mode).")
+
+    def refresh_stats(self, from_auto_timer: bool = False) -> None:
+        """Refresh stats directly if session is active; otherwise trigger OTP popup."""
+        if self._is_fetching or self._otp_dialog_open:
+            return
+
+        if not self.client.has_active_session():
+            if from_auto_timer:
+                self.auto_timer.stop()
+                self.auto_combo.setCurrentIndex(0)
+            self._prompt_otp_login(
+                auto_send_otp=bool(self.client.email),
+                reason_text=(
+                    "Your login session expired. We're sending a fresh OTP code to your email so you can log back in."
+                    if self.client.email
+                    else "Please sign in with your Metalstorm email to fetch your stats."
+                ),
+            )
+            return
+
+        self._is_fetching = True
+        self.radar.set_mode("syncing")
+        self.scan_bar.start()
+        self.refresh_btn.setEnabled(False)
+        self.refresh_btn.setText("Refreshing...")
+        self.status_bar.showMessage("Fetching live telemetry from playmetalstorm.com...")
+
+        self._worker = ApiWorker(self.client.fetch_all_stats, self)
+        self._worker.finished_ok.connect(self._on_stats_fetched)
+        self._worker.failed.connect(lambda exc: self._on_stats_failed(exc, from_auto_timer))
+        self._worker.start()
+
+    def _on_stats_fetched(self, accounts: Dict[str, AccountStats]) -> None:
+        self._is_fetching = False
+        self.scan_bar.stop()
+        self.refresh_btn.setEnabled(True)
+        self.refresh_btn.setText("Refresh Stats")
+        self.accounts = accounts
+        self._update_session_pill()
+
+        for acc_id, acc in accounts.items():
+            if acc_id not in self.baselines:
+                self.baselines[acc_id] = {
+                    "trophies": acc.total_trophies,
+                    "matches": acc.total_matches,
+                    "wins": acc.total_wins,
+                }
+
+        self.account_combo.blockSignals(True)
+        self.account_combo.clear()
+        for acc_id, acc in accounts.items():
+            self.account_combo.addItem(acc.display_callsign, acc_id)
+        idx = self.account_combo.findData(self.client.selected_account_id)
+        if idx >= 0:
+            self.account_combo.setCurrentIndex(idx)
+        self.account_combo.setVisible(len(accounts) > 1)
+        self.account_combo.blockSignals(False)
+
+        self._render_current_account()
+        acc = self._current_account()
+        if acc:
+            self.status_bar.showMessage(
+                f"SYNCED {acc.fetched_at.strftime('%H:%M:%S')}  |  "
+                f"ENLISTED: {acc.creation_time}  |  LAST GAME SESSION: {acc.last_session_time}"
+            )
+
+    def _on_stats_failed(self, exc: Exception, from_auto_timer: bool) -> None:
+        self._is_fetching = False
+        self.scan_bar.stop()
+        self.refresh_btn.setEnabled(True)
+        self.refresh_btn.setText("Refresh Stats")
+        self._update_session_pill()
+
+        if isinstance(exc, AuthRequiredError):
+            if from_auto_timer:
+                self.auto_timer.stop()
+                self.auto_combo.setCurrentIndex(0)
+            self._prompt_otp_login(
+                auto_send_otp=bool(self.client.email),
+                reason_text=(
+                    "Your session expired. A new OTP code is being sent to your email — enter it below to refresh."
+                    if self.client.email
+                    else str(exc)
+                ),
+            )
+            return
+
+        self.status_bar.showMessage(f"Refresh error: {exc}")
+        if not from_auto_timer:
+            QMessageBox.warning(self, "Refresh Failed", str(exc))
+
+    def _prompt_otp_login(self, auto_send_otp: bool, reason_text: str) -> None:
+        if self._otp_dialog_open:
+            return
+        self._otp_dialog_open = True
+        try:
+            dlg = OtpLoginDialog(
+                self.client,
+                auto_send_otp=auto_send_otp,
+                reason_text=reason_text,
+                parent=self,
+            )
+            accepted = dlg.exec() == QDialog.DialogCode.Accepted
+        finally:
+            self._otp_dialog_open = False
+            self._update_session_pill()
+
+        if accepted:
+            self.refresh_stats(from_auto_timer=False)
+        else:
+            self.status_bar.showMessage("Login cancelled. Click 'Refresh Stats' when ready to sign in.")
+
+    def _sign_out(self) -> None:
+        self.auto_timer.stop()
+        self.auto_combo.setCurrentIndex(0)
+        self.client.clear_tokens(keep_email=False)
+        self.accounts.clear()
+        self.baselines.clear()
+        self.pilot_badge.setText("NOT SIGNED IN")
+        self.account_combo.setVisible(False)
+        self.fleet_view.set_account(None)
+        self.catalog_view.set_account(None)
+        self.career_cards_view.set_account(None)
+        self.career_table.setRowCount(0)
+        self.raw_text.clear()
+        for card in (
+            self.kpi_trophies,
+            self.kpi_peak,
+            self.kpi_matches,
+            self.kpi_winrate,
+            self.kpi_aircraft,
+        ):
+            card.set_data("—", "")
+        self._update_session_pill()
+        self.status_bar.showMessage("Signed out.")
+        self._prompt_otp_login(
+            auto_send_otp=False,
+            reason_text="You signed out. Enter your Metalstorm email to sign in again.",
+        )
+
+    # ------------------------------------------------------------------
+    # Rendering Data
+    # ------------------------------------------------------------------
+
+    def _current_account(self) -> Optional[AccountStats]:
+        acc_id = self.client.selected_account_id
+        if acc_id and acc_id in self.accounts:
+            return self.accounts[acc_id]
+        if self.accounts:
+            return next(iter(self.accounts.values()))
+        return None
+
+    def _on_account_changed(self) -> None:
+        acc_id = self.account_combo.currentData()
+        if acc_id:
+            self.client.selected_account_id = acc_id
+            self.client.save_session()
+            self._render_current_account()
+
+    def _reset_session_baseline(self) -> None:
+        acc = self._current_account()
+        if not acc:
+            return
+        self.baselines[acc.account_id] = {
+            "trophies": acc.total_trophies,
+            "matches": acc.total_matches,
+            "wins": acc.total_wins,
+        }
+        self._render_current_account()
+        self.status_bar.showMessage("Session delta baseline reset to current stats.")
+
+    def _render_current_account(self) -> None:
+        acc = self._current_account()
+        if not acc:
+            return
+
+        guild_suffix = f"  •  {acc.guild_name}" if acc.guild_name else ""
+        self.pilot_badge.setText(f"{acc.display_callsign}{guild_suffix}")
+
+        base = self.baselines.get(acc.account_id, {})
+        d_trophies = acc.total_trophies - base.get("trophies", acc.total_trophies)
+        d_matches = acc.total_matches - base.get("matches", acc.total_matches)
+        d_wins = acc.total_wins - base.get("wins", acc.total_wins)
+
+        self.kpi_trophies.animate_number(
+            acc.total_trophies,
+            lambda v: f"{int(round(v)):,}",
+            self._format_delta(d_trophies, "this session"),
+            d_trophies,
+        )
+        self.kpi_peak.animate_number(
+            acc.total_peak_trophies,
+            lambda v: f"{int(round(v)):,}",
+            "Combined plane peaks",
+            0,
+        )
+        self.kpi_matches.animate_number(
+            acc.total_matches,
+            lambda v: f"{int(round(v)):,}",
+            self._format_delta(d_matches, "matches this session"),
+            d_matches,
+        )
+        self.kpi_winrate.animate_number(
+            acc.overall_win_rate_pct,
+            lambda v: f"{v:.1f}%",
+            f"{acc.total_wins:,} wins" + (f" (+{d_wins})" if d_wins > 0 else ""),
+            d_wins,
+        )
+        self.kpi_aircraft.animate_number(
+            len(acc.aircraft),
+            lambda v: f"{int(round(v))} / {len(AIRCRAFT_CATALOG)}",
+            "In hangar",
+            0,
+        )
+
+        self.fleet_view.set_account(acc)
+        self.catalog_view.set_account(acc)
+        self.career_cards_view.set_account(acc)
+        self._render_career_table()
+        self.raw_text.setPlainText(json.dumps(acc.raw_account_data, indent=2, default=str))
+
+    def _render_career_table(self) -> None:
+        acc = self._current_account()
+        if not acc:
+            return
+
+        query = self.career_filter.text().strip().lower()
+        entries = [
+            (k, v)
+            for k, v in sorted(acc.career_summary.items())
+            if not query or query in k.lower() or query in str(v).lower()
+        ]
+
+        self.career_table.setSortingEnabled(False)
+        self.career_table.setRowCount(len(entries))
+        for r, (k, v) in enumerate(entries):
+            self.career_table.setItem(r, 0, SortableItem(k, k.lower()))
+            val_str = f"{v:,}" if isinstance(v, int) and not isinstance(v, bool) else str(v)
+            self.career_table.setItem(r, 1, SortableItem(val_str, val_str.lower()))
+        self.career_table.setSortingEnabled(True)
+
+    def _copy_raw_json(self) -> None:
+        QApplication.clipboard().setText(self.raw_text.toPlainText())
+        self.status_bar.showMessage("Raw JSON copied to clipboard.", 3000)
+
+    @staticmethod
+    def _format_delta(delta: int, suffix: str) -> str:
+        if delta > 0:
+            return f"+{delta:,} {suffix}"
+        if delta < 0:
+            return f"{delta:,} {suffix}"
+        return f"No change {suffix}"

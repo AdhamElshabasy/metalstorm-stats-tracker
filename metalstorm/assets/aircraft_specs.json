@@ -1,0 +1,3711 @@
+{
+  "family:f5e": {
+    "family_id": "family:f5e",
+    "vehicle_config_id": "aircraft:f5-v2",
+    "name": "F-5 Tiger",
+    "role": "Light Fighter",
+    "hangar_level": 1,
+    "difficulty": 2,
+    "ratings": {
+      "durability": 1,
+      "speed": 2,
+      "agility": 5
+    },
+    "traits": [],
+    "stats": {
+      "health": 100,
+      "topSpeed": 648,
+      "topSpeedAfterburner": 1260,
+      "climbSpeed": 378,
+      "acceleration": 23,
+      "accelerationAfterburner": 45,
+      "turnRate": 39,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 648,
+      "rollRate": 300,
+      "stallSpeed": 234,
+      "afterburnerFuel": 12,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 5.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 8
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 116,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 8.33,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f5e.webp"
+  },
+  "family:f100d": {
+    "family_id": "family:f100d",
+    "vehicle_config_id": "aircraft:f100",
+    "name": "F-100 Super Sabre",
+    "role": "Medium Fighter",
+    "hangar_level": 2,
+    "difficulty": 1,
+    "ratings": {
+      "durability": 2,
+      "speed": 2,
+      "agility": 3
+    },
+    "traits": [],
+    "stats": {
+      "health": 135,
+      "topSpeed": 648,
+      "topSpeedAfterburner": 1260,
+      "climbSpeed": 440,
+      "acceleration": 23,
+      "accelerationAfterburner": 45,
+      "turnRate": 35.1,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 648,
+      "rollRate": 210,
+      "stallSpeed": 270,
+      "afterburnerFuel": 16,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 7.6,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 211,
+          "idealRange": 0.6,
+          "reticleRange": 1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 5.85,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Light",
+          "rangeValue": 1.5,
+          "quantity": 38,
+          "damage": 25,
+          "speed": 3420,
+          "blastRadius": 7,
+          "rateOfFire": 8
+        }
+      ]
+    },
+    "image_file": "f100d.webp"
+  },
+  "family:miiie": {
+    "family_id": "family:miiie",
+    "vehicle_config_id": "aircraft:mirage-iii",
+    "name": "Mirage M.III",
+    "role": "Light Fighter",
+    "hangar_level": 3,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 1,
+      "speed": 3,
+      "agility": 3
+    },
+    "traits": [
+      "delta wing",
+      "cruising altitude"
+    ],
+    "stats": {
+      "health": 110,
+      "topSpeed": 576,
+      "topSpeedAfterburner": 1310,
+      "climbSpeed": 491,
+      "acceleration": 22,
+      "accelerationAfterburner": 50,
+      "turnRate": 34.7,
+      "turnRateHighSpeed": 12,
+      "optimalTurningSpeed": 576,
+      "rollRate": 210,
+      "stallSpeed": 270,
+      "afterburnerFuel": 13,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 7.6,
+      "radarCone": 35,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 242,
+          "idealRange": 0.8,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.1,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.5,
+          "quantity": 2,
+          "damage": 80,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 2,
+          "damage": 95,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "miiie.webp"
+  },
+  "family:a6e": {
+    "family_id": "family:a6e",
+    "vehicle_config_id": "aircraft:a6",
+    "name": "A-6 Intruder",
+    "role": "Attack",
+    "hangar_level": 4,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 5,
+      "speed": 1,
+      "agility": 2
+    },
+    "traits": [
+      "Armor Plating",
+      "Cool Engines"
+    ],
+    "stats": {
+      "health": 210,
+      "topSpeed": 594,
+      "topSpeedAfterburner": 968,
+      "climbSpeed": 193,
+      "acceleration": 18,
+      "accelerationAfterburner": 30,
+      "turnRate": 33,
+      "turnRateHighSpeed": 12,
+      "optimalTurningSpeed": 594,
+      "rollRate": 100,
+      "stallSpeed": 162,
+      "afterburnerFuel": 30,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 3.8,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 214,
+          "idealRange": 0.6,
+          "reticleRange": 0.85,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 0,
+          "ammo": "1000",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [],
+      "rockets": [
+        {
+          "type": "Light",
+          "rangeValue": 1.5,
+          "quantity": 114,
+          "damage": 25,
+          "speed": 3420,
+          "blastRadius": 7,
+          "rateOfFire": 8
+        }
+      ]
+    },
+    "image_file": "a6e.webp"
+  },
+  "family:mig21bis": {
+    "family_id": "family:mig21bis",
+    "vehicle_config_id": "aircraft:mig21-v2",
+    "name": "MiG-21 Fishbed",
+    "role": "Light Fighter",
+    "hangar_level": 4,
+    "difficulty": 2,
+    "ratings": {
+      "durability": 1,
+      "speed": 2,
+      "agility": 4
+    },
+    "traits": [],
+    "stats": {
+      "health": 100,
+      "topSpeed": 738,
+      "topSpeedAfterburner": 1260,
+      "climbSpeed": 378,
+      "acceleration": 32,
+      "accelerationAfterburner": 55,
+      "turnRate": 37.3,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 738,
+      "rollRate": 240,
+      "stallSpeed": 234,
+      "afterburnerFuel": 9,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 5.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 8
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 115,
+          "idealRange": 0.7,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 5.18,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.1,
+          "quantity": 6,
+          "damage": 60,
+          "speed": 3600,
+          "turnRate": 20,
+          "lockAngle": 12,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "mig21bis.webp"
+  },
+  "family:a4m": {
+    "family_id": "family:a4m",
+    "vehicle_config_id": "aircraft:a4",
+    "name": "A-4 Skyhawk",
+    "role": "Attack",
+    "hangar_level": 5,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 4,
+      "speed": 2,
+      "agility": 5
+    },
+    "traits": [
+      "cool engines",
+      "armor plating"
+    ],
+    "stats": {
+      "health": 145,
+      "topSpeed": 702,
+      "topSpeedAfterburner": 1159,
+      "climbSpeed": 309,
+      "acceleration": 31,
+      "accelerationAfterburner": 50,
+      "turnRate": 35.4,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 720,
+      "rollRate": 360,
+      "stallSpeed": 216,
+      "afterburnerFuel": 22,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 4.8,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 137,
+          "idealRange": 0.5,
+          "reticleRange": 0.9,
+          "spinupTime": 0.2,
+          "spread": "very low",
+          "overheatTime": 0,
+          "ammo": "600",
+          "armorPiercing": "none"
+        },
+        {
+          "type": "Precision",
+          "maxDamage": 89,
+          "idealRange": 0.9,
+          "reticleRange": 1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 5.13,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Medium",
+          "rangeValue": 1.5,
+          "quantity": 16,
+          "damage": 45,
+          "speed": 2448,
+          "blastRadius": 9,
+          "rateOfFire": 4
+        }
+      ]
+    },
+    "image_file": "a4m.webp"
+  },
+  "family:j35f": {
+    "family_id": "family:j35f",
+    "vehicle_config_id": "aircraft:draken",
+    "name": "J35 Draken",
+    "role": "Medium Fighter",
+    "hangar_level": 5,
+    "difficulty": 2,
+    "ratings": {
+      "durability": 2,
+      "speed": 3,
+      "agility": 3
+    },
+    "traits": [
+      "delta wing"
+    ],
+    "stats": {
+      "health": 145,
+      "topSpeed": 653,
+      "topSpeedAfterburner": 1310,
+      "climbSpeed": 458,
+      "acceleration": 23,
+      "accelerationAfterburner": 50,
+      "turnRate": 37.5,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 594,
+      "rollRate": 210,
+      "stallSpeed": 270,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 7.6,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 161,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 90,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "j35f.webp"
+  },
+  "family:mig19p": {
+    "family_id": "family:mig19p",
+    "vehicle_config_id": "aircraft:mig19",
+    "name": "MiG-19 Farmer",
+    "role": "Light Fighter",
+    "hangar_level": 5,
+    "difficulty": 5,
+    "ratings": {
+      "durability": 2,
+      "speed": 2,
+      "agility": 4
+    },
+    "traits": [
+      "unstable engines"
+    ],
+    "stats": {
+      "health": 100,
+      "topSpeed": 648,
+      "topSpeedAfterburner": 1209,
+      "climbSpeed": 362,
+      "acceleration": 33,
+      "accelerationAfterburner": 60,
+      "turnRate": 38,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 666,
+      "rollRate": 240,
+      "stallSpeed": 234,
+      "afterburnerFuel": 10,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 5.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 10,
+      "turnResponsiveness": 8
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 216,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 5.81,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Beam-riding",
+          "rangeType": null,
+          "rangeValue": null,
+          "quantity": 6,
+          "damage": 95,
+          "speed": 4680,
+          "turnRate": null,
+          "lockAngle": null,
+          "lockTime": null,
+          "blastRadius": 25,
+          "rateOfFire": 0.8
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "mig19p.webp"
+  },
+  "family:f106a": {
+    "family_id": "family:f106a",
+    "vehicle_config_id": "aircraft:f106",
+    "name": "F-106 Delta Dart",
+    "role": "Medium Fighter",
+    "hangar_level": 6,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 2,
+      "speed": 4,
+      "agility": 2
+    },
+    "traits": [
+      "delta wing",
+      "cruising altitude"
+    ],
+    "stats": {
+      "health": 150,
+      "topSpeed": 558,
+      "topSpeedAfterburner": 1411,
+      "climbSpeed": 670,
+      "acceleration": 16,
+      "accelerationAfterburner": 40,
+      "turnRate": 38,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 558,
+      "rollRate": 165,
+      "stallSpeed": 306,
+      "afterburnerFuel": 12,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 11.4,
+      "radarCone": 40,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 167,
+          "idealRange": 0.3,
+          "reticleRange": 0.8,
+          "spinupTime": 0.8,
+          "spread": "medium",
+          "overheatTime": 6.8,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7,
+          "quantity": 6,
+          "damage": 85,
+          "speed": 3600,
+          "turnRate": 18,
+          "lockAngle": 7,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Nuclear",
+          "rangeValue": 1.5,
+          "quantity": 1,
+          "damage": 300,
+          "speed": 3312,
+          "blastRadius": 40,
+          "rateOfFire": 4
+        }
+      ]
+    },
+    "image_file": "f106a.webp"
+  },
+  "family:lightning": {
+    "family_id": "family:lightning",
+    "vehicle_config_id": "aircraft:lightning",
+    "name": "Lightning F.53",
+    "role": "Interceptor",
+    "hangar_level": 6,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 2,
+      "speed": 4,
+      "agility": 3
+    },
+    "traits": [
+      "rocket fire selector",
+      "boom and zoom",
+      "cruising altitude"
+    ],
+    "stats": {
+      "health": 160,
+      "topSpeed": 1043,
+      "topSpeedAfterburner": 1400,
+      "climbSpeed": 1058,
+      "acceleration": 32.4,
+      "accelerationAfterburner": 44.3,
+      "turnRate": 32.5,
+      "turnRateHighSpeed": 15.2,
+      "optimalTurningSpeed": 1044,
+      "rollRate": 134,
+      "stallSpeed": 324,
+      "afterburnerFuel": 15,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 8,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 12,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 161,
+          "idealRange": 1.1,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "0.5",
+          "overheatTime": 5.5,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Medium Range",
+          "rangeValue": 6.5,
+          "quantity": 4,
+          "damage": 100,
+          "speed": 5850,
+          "turnRate": 7,
+          "lockAngle": 5,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Light",
+          "rangeValue": 2,
+          "quantity": 180,
+          "damage": 30,
+          "speed": 5760,
+          "blastRadius": 12,
+          "rateOfFire": 10
+        }
+      ]
+    },
+    "image_file": "lightning.webp"
+  },
+  "family:su17m4": {
+    "family_id": "family:su17m4",
+    "vehicle_config_id": "aircraft:su22",
+    "name": "Su-22 Fitter",
+    "role": "Attack",
+    "hangar_level": 6,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 4,
+      "speed": 2,
+      "agility": 2
+    },
+    "traits": [
+      "swing wing",
+      "armor plating"
+    ],
+    "stats": {
+      "health": 200,
+      "topSpeed": 648,
+      "topSpeedAfterburner": 1141,
+      "climbSpeed": 313,
+      "acceleration": 23,
+      "accelerationAfterburner": 40,
+      "turnRate": 32.9,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 648,
+      "rollRate": 155,
+      "stallSpeed": 216,
+      "afterburnerFuel": 18,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 5.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 141,
+          "idealRange": 0.9,
+          "reticleRange": 1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.78,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        },
+        {
+          "type": "Precision",
+          "maxDamage": 288,
+          "idealRange": 0.3,
+          "reticleRange": 0.7,
+          "spinupTime": 0,
+          "spread": "medium",
+          "overheatTime": 4.78,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.1,
+          "quantity": 4,
+          "damage": 65,
+          "speed": 3600,
+          "turnRate": 22,
+          "lockAngle": 12,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Light",
+          "rangeValue": 1.5,
+          "quantity": 128,
+          "damage": 20,
+          "speed": 3060,
+          "blastRadius": 6,
+          "rateOfFire": 9
+        }
+      ]
+    },
+    "image_file": "su17m4.webp"
+  },
+  "family:jaguar": {
+    "family_id": "family:jaguar",
+    "vehicle_config_id": "aircraft:jaguar",
+    "name": "Jaguar GR3",
+    "role": "Attack",
+    "hangar_level": 7,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 3,
+      "speed": 2,
+      "agility": 3
+    },
+    "traits": [
+      "armor plating"
+    ],
+    "stats": {
+      "health": 145,
+      "topSpeed": 828,
+      "topSpeedAfterburner": 1209,
+      "climbSpeed": 302,
+      "acceleration": 27,
+      "accelerationAfterburner": 40,
+      "turnRate": 33.8,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 828,
+      "rollRate": 185,
+      "stallSpeed": 198,
+      "afterburnerFuel": 16,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 4.8,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 161,
+          "idealRange": 0.8,
+          "reticleRange": 0.8,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.07,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Medium range",
+          "rangeValue": 3.5,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 4680,
+          "turnRate": 30,
+          "lockAngle": 12,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Light",
+          "rangeValue": 2.5,
+          "quantity": 76,
+          "damage": 25,
+          "speed": 5040,
+          "blastRadius": 7,
+          "rateOfFire": 4.8
+        }
+      ]
+    },
+    "image_file": "jaguar.webp"
+  },
+  "family:mig23mld": {
+    "family_id": "family:mig23mld",
+    "vehicle_config_id": "aircraft:mig23-v3",
+    "name": "MiG-23 Flogger",
+    "role": "Light Fighter",
+    "hangar_level": 7,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 2,
+      "speed": 2,
+      "agility": 3
+    },
+    "traits": [
+      "cruising altitude",
+      "unstable cannons",
+      "swing wing"
+    ],
+    "stats": {
+      "health": 115,
+      "topSpeed": 810,
+      "topSpeedAfterburner": 1148,
+      "climbSpeed": 430,
+      "acceleration": 35,
+      "accelerationAfterburner": 50,
+      "turnRate": 34.4,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 810,
+      "rollRate": 210,
+      "stallSpeed": 270,
+      "afterburnerFuel": 13,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 7.6,
+      "radarCone": 35,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 564,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.8,
+          "spread": "low",
+          "overheatTime": 2.55,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.1,
+          "quantity": 4,
+          "damage": 65,
+          "speed": 3600,
+          "turnRate": 22,
+          "lockAngle": 12,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 6,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "mig23mld.webp"
+  },
+  "family:f4e": {
+    "family_id": "family:f4e",
+    "vehicle_config_id": "aircraft:f4-v2",
+    "name": "F-4 Phantom",
+    "role": "Heavy Fighter",
+    "hangar_level": 8,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 2
+    },
+    "traits": [
+      "cruising altitude"
+    ],
+    "stats": {
+      "health": 170,
+      "topSpeed": 799,
+      "topSpeedAfterburner": 1411,
+      "climbSpeed": 564,
+      "acceleration": 21,
+      "accelerationAfterburner": 45,
+      "turnRate": 34.5,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 666,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 16,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 223,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.8,
+          "spread": "low",
+          "overheatTime": 6.54,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Hunter",
+          "rangeType": "Medium range",
+          "rangeValue": 7,
+          "quantity": 6,
+          "damage": 90,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 8,
+          "lockTime": 0.6,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Light",
+          "rangeValue": 1.5,
+          "quantity": 76,
+          "damage": 25,
+          "speed": 3420,
+          "blastRadius": 7,
+          "rateOfFire": 8
+        }
+      ]
+    },
+    "image_file": "f4e.webp"
+  },
+  "family:mirage-f1": {
+    "family_id": "family:mirage-f1",
+    "vehicle_config_id": "aircraft:mirage-f1",
+    "name": "Mirage F1",
+    "role": "Light Fighter",
+    "hangar_level": 8,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 2,
+      "speed": 3,
+      "agility": 5
+    },
+    "traits": [],
+    "stats": {
+      "health": 100,
+      "topSpeed": 612,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 408,
+      "acceleration": 25,
+      "accelerationAfterburner": 55,
+      "turnRate": 38.5,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 612,
+      "rollRate": 250,
+      "stallSpeed": 234,
+      "afterburnerFuel": 11,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 5.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 8
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 242,
+          "idealRange": 0.8,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 5.21,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.5,
+          "quantity": 2,
+          "damage": 80,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Hunter",
+          "rangeType": "Medium range",
+          "rangeValue": 7,
+          "quantity": 2,
+          "damage": 95,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 0.6,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "mirage-f1.webp"
+  },
+  "family:ja37di-viggen": {
+    "family_id": "family:ja37di-viggen",
+    "vehicle_config_id": "aircraft:ja37",
+    "name": "JA37 Viggen",
+    "role": "Medium Fighter",
+    "hangar_level": 9,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 2,
+      "speed": 3,
+      "agility": 2
+    },
+    "traits": [
+      "delta wing",
+      "cruising altitude",
+      "thrust reverser"
+    ],
+    "stats": {
+      "health": 135,
+      "topSpeed": 612,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 589,
+      "acceleration": 20,
+      "accelerationAfterburner": 45,
+      "turnRate": 34.7,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 612,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 16,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 35,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 140,
+          "idealRange": 1.8,
+          "reticleRange": 2,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.22,
+          "ammo": "∞",
+          "armorPiercing": "high"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 2,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "ja37di-viggen.webp"
+  },
+  "family:su25t": {
+    "family_id": "family:su25t",
+    "vehicle_config_id": "aircraft:su25",
+    "name": "Su-25 Frogfoot",
+    "role": "Attack",
+    "hangar_level": 9,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 5,
+      "speed": 1,
+      "agility": 2
+    },
+    "traits": [
+      "armor plating",
+      "cool engines",
+      "expert cannons"
+    ],
+    "stats": {
+      "health": 200,
+      "topSpeed": 540,
+      "topSpeedAfterburner": 921,
+      "climbSpeed": 184,
+      "acceleration": 18,
+      "accelerationAfterburner": 30,
+      "turnRate": 35.2,
+      "turnRateHighSpeed": 11,
+      "optimalTurningSpeed": 540,
+      "rollRate": 130,
+      "stallSpeed": 162,
+      "afterburnerFuel": 30,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 3.8,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 4
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 282,
+          "idealRange": 0.6,
+          "reticleRange": 0.8,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.1,
+          "quantity": 6,
+          "damage": 65,
+          "speed": 3600,
+          "turnRate": 20,
+          "lockAngle": 12,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Heavy",
+          "rangeValue": 6,
+          "quantity": 6,
+          "damage": 75,
+          "speed": 7200,
+          "blastRadius": 18,
+          "rateOfFire": 1
+        }
+      ]
+    },
+    "image_file": "su25t.webp"
+  },
+  "family:f111f": {
+    "family_id": "family:f111f",
+    "vehicle_config_id": "aircraft:f111",
+    "name": "F-111 Aardvark",
+    "role": "Interceptor",
+    "hangar_level": 10,
+    "difficulty": 5,
+    "ratings": {
+      "durability": 4,
+      "speed": 2,
+      "agility": 2
+    },
+    "traits": [
+      "cruising altitude",
+      "swing wing"
+    ],
+    "stats": {
+      "health": 180,
+      "topSpeed": 594,
+      "topSpeedAfterburner": 1209,
+      "climbSpeed": 241,
+      "acceleration": 15,
+      "accelerationAfterburner": 30,
+      "turnRate": 34.1,
+      "turnRateHighSpeed": 12,
+      "optimalTurningSpeed": 594,
+      "rollRate": 100,
+      "stallSpeed": 162,
+      "afterburnerFuel": 20,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [],
+      "missiles": [
+        {
+          "guidance": "Radar",
+          "rangeType": "Long range",
+          "rangeValue": 12,
+          "quantity": 6,
+          "damage": 120,
+          "speed": 6120,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f111f.webp"
+  },
+  "family:f20": {
+    "family_id": "family:f20",
+    "vehicle_config_id": "aircraft:f20",
+    "name": "F-20 Tigershark",
+    "role": "Light Fighter",
+    "hangar_level": 10,
+    "difficulty": 5,
+    "ratings": {
+      "durability": 1,
+      "speed": 3,
+      "agility": 5
+    },
+    "traits": [
+      "full authority",
+      "expert cannons"
+    ],
+    "stats": {
+      "health": 95,
+      "topSpeed": 792,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 476,
+      "acceleration": 29,
+      "accelerationAfterburner": 50,
+      "turnRate": 37,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 792,
+      "rollRate": 300,
+      "stallSpeed": 234,
+      "afterburnerFuel": 14,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 5.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 8
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 240,
+          "idealRange": 0.9,
+          "reticleRange": 0.9,
+          "spinupTime": 0.4,
+          "spread": "low",
+          "overheatTime": 0,
+          "ammo": "100",
+          "armorPiercing": "high"
+        },
+        {
+          "type": "Precision",
+          "maxDamage": 58,
+          "idealRange": 1.1,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 8.33,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 2,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f20.webp"
+  },
+  "family:tornado": {
+    "family_id": "family:tornado",
+    "vehicle_config_id": "aircraft:tornado",
+    "name": "Tornado ADV",
+    "role": "Heavy Fighter",
+    "hangar_level": 10,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 2,
+      "agility": 3
+    },
+    "traits": [
+      "cruising altitude",
+      "swing wing",
+      "thrust reverser"
+    ],
+    "stats": {
+      "health": 140,
+      "topSpeed": 738,
+      "topSpeedAfterburner": 1209,
+      "climbSpeed": 483,
+      "acceleration": 24,
+      "accelerationAfterburner": 40,
+      "turnRate": 37,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 738,
+      "rollRate": 200,
+      "stallSpeed": 288,
+      "afterburnerFuel": 18,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 148,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 5.99,
+          "ammo": "∞",
+          "armorPiercing": "high"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Advanced Hunter",
+          "rangeType": "Medium range",
+          "rangeValue": 8,
+          "quantity": 4,
+          "damage": 90,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 8,
+          "lockTime": 1.2,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Medium range",
+          "rangeValue": 3.5,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 4680,
+          "turnRate": 25,
+          "lockAngle": 12,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "tornado.webp"
+  },
+  "family:f14a": {
+    "family_id": "family:f14a",
+    "vehicle_config_id": "aircraft:f14d",
+    "name": "F-14 Tomcat",
+    "role": "Interceptor",
+    "hangar_level": 11,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 2,
+      "agility": 2
+    },
+    "traits": [
+      "cruising altitude",
+      "swing wing"
+    ],
+    "stats": {
+      "health": 160,
+      "topSpeed": 666,
+      "topSpeedAfterburner": 1170,
+      "climbSpeed": 468,
+      "acceleration": 23,
+      "accelerationAfterburner": 40,
+      "turnRate": 35,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 666,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 15,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 14.3,
+      "radarCone": 45,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 223,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.8,
+          "spread": "low",
+          "overheatTime": 6.76,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Long range",
+          "rangeValue": 12,
+          "quantity": 4,
+          "damage": 120,
+          "speed": 6120,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f14a.webp"
+  },
+  "family:mig29a": {
+    "family_id": "family:mig29a",
+    "vehicle_config_id": "aircraft:mig29",
+    "name": "MiG-29 Fulcrum",
+    "role": "Medium Fighter",
+    "hangar_level": 11,
+    "difficulty": 1,
+    "ratings": {
+      "durability": 2,
+      "speed": 2,
+      "agility": 3
+    },
+    "traits": [],
+    "stats": {
+      "health": 130,
+      "topSpeed": 828,
+      "topSpeedAfterburner": 1260,
+      "climbSpeed": 440,
+      "acceleration": 30,
+      "accelerationAfterburner": 45,
+      "turnRate": 36,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 828,
+      "rollRate": 210,
+      "stallSpeed": 270,
+      "afterburnerFuel": 11,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 7.6,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 170,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 2,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "mig29a.webp"
+  },
+  "family:f16c": {
+    "family_id": "family:f16c",
+    "vehicle_config_id": "aircraft:f16-v2",
+    "name": "F-16 Fighting Falcon",
+    "role": "Light Fighter",
+    "hangar_level": 12,
+    "difficulty": 2,
+    "ratings": {
+      "durability": 1,
+      "speed": 3,
+      "agility": 5
+    },
+    "traits": [],
+    "stats": {
+      "health": 100,
+      "topSpeed": 738,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 408,
+      "acceleration": 30,
+      "accelerationAfterburner": 55,
+      "turnRate": 39.9,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 738,
+      "rollRate": 240,
+      "stallSpeed": 234,
+      "afterburnerFuel": 12,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 5.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 8
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 223,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.8,
+          "spread": "low",
+          "overheatTime": 5.59,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 2,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f16c.webp"
+  },
+  "family:j10": {
+    "family_id": "family:j10",
+    "vehicle_config_id": "aircraft:j10",
+    "name": "J-10 Firebird",
+    "role": "Medium Fighter",
+    "hangar_level": 12,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 3,
+      "speed": 2,
+      "agility": 4
+    },
+    "traits": [
+      "delta wing",
+      "look and shoot"
+    ],
+    "stats": {
+      "health": 145,
+      "topSpeed": 792,
+      "topSpeedAfterburner": 1260,
+      "climbSpeed": 440,
+      "acceleration": 31,
+      "accelerationAfterburner": 50,
+      "turnRate": 37.5,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 792,
+      "rollRate": 240,
+      "stallSpeed": 198,
+      "afterburnerFuel": 16,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 115,
+          "idealRange": 0.7,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.48,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 3,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 45,
+          "lockAngle": 10,
+          "lockTime": 0.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 6.8,
+          "quantity": 2,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 22,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "j10.webp"
+  },
+  "family:mig31bm": {
+    "family_id": "family:mig31bm",
+    "vehicle_config_id": "aircraft:mig31-v2",
+    "name": "MiG-31 Foxhound",
+    "role": "Interceptor",
+    "hangar_level": 12,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 3,
+      "speed": 5,
+      "agility": 1
+    },
+    "traits": [
+      "cruising altitude"
+    ],
+    "stats": {
+      "health": 140,
+      "topSpeed": 756,
+      "topSpeedAfterburner": 1598,
+      "climbSpeed": 959,
+      "acceleration": 21,
+      "accelerationAfterburner": 45,
+      "turnRate": 28.9,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 756,
+      "rollRate": 180,
+      "stallSpeed": 342,
+      "afterburnerFuel": 17,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 14.6,
+      "radarCone": 45,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 5
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 366,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.8,
+          "spread": "low",
+          "overheatTime": 2.7,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Medium range",
+          "rangeValue": 6,
+          "quantity": 2,
+          "damage": 120,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.5,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Long range",
+          "rangeValue": 12,
+          "quantity": 4,
+          "damage": 120,
+          "speed": 6120,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "mig31bm.webp"
+  },
+  "family:f18c": {
+    "family_id": "family:f18c",
+    "vehicle_config_id": "aircraft:f18-v2",
+    "name": "F/A-18 Hornet",
+    "role": "Medium Fighter",
+    "hangar_level": 13,
+    "difficulty": 1,
+    "ratings": {
+      "durability": 3,
+      "speed": 2,
+      "agility": 3
+    },
+    "traits": [],
+    "stats": {
+      "health": 150,
+      "topSpeed": 648,
+      "topSpeedAfterburner": 1209,
+      "climbSpeed": 378,
+      "acceleration": 21,
+      "accelerationAfterburner": 40,
+      "turnRate": 35.7,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 648,
+      "rollRate": 185,
+      "stallSpeed": 234,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 6.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 223,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.8,
+          "spread": "low",
+          "overheatTime": 5.95,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f18c.webp"
+  },
+  "family:jf17": {
+    "family_id": "family:jf17",
+    "vehicle_config_id": "aircraft:jf17",
+    "name": "JF-17 Thunder",
+    "role": "Light Fighter",
+    "hangar_level": 13,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 1,
+      "speed": 2,
+      "agility": 5
+    },
+    "traits": [
+      "expert cannons"
+    ],
+    "stats": {
+      "health": 100,
+      "topSpeed": 648,
+      "topSpeedAfterburner": 1260,
+      "climbSpeed": 378,
+      "acceleration": 28,
+      "accelerationAfterburner": 55,
+      "turnRate": 38,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 648,
+      "rollRate": 240,
+      "stallSpeed": 234,
+      "afterburnerFuel": 13,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 6.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 8
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 226,
+          "idealRange": 0.6,
+          "reticleRange": 0.9,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 2.5,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.9,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 8,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Medium range",
+          "rangeValue": 7,
+          "quantity": 2,
+          "damage": 80,
+          "speed": 3960,
+          "turnRate": 15,
+          "lockAngle": 6,
+          "lockTime": 1.4,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "jf17.webp"
+  },
+  "family:su27sm3": {
+    "family_id": "family:su27sm3",
+    "vehicle_config_id": "aircraft:su27-v2",
+    "name": "Su-27 Flanker",
+    "role": "Heavy Fighter",
+    "hangar_level": 13,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 2
+    },
+    "traits": [],
+    "stats": {
+      "health": 170,
+      "topSpeed": 846,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 544,
+      "acceleration": 25,
+      "accelerationAfterburner": 40,
+      "turnRate": 35.2,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 846,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 170,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "su27sm3.webp"
+  },
+  "family:a10a": {
+    "family_id": "family:a10a",
+    "vehicle_config_id": "aircraft:a10",
+    "name": "A-10 Thunderbolt",
+    "role": "Attack",
+    "hangar_level": 14,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 5,
+      "speed": 1,
+      "agility": 2
+    },
+    "traits": [
+      "cool engines",
+      "armor plating"
+    ],
+    "stats": {
+      "health": 200,
+      "topSpeed": 612,
+      "topSpeedAfterburner": 838,
+      "climbSpeed": 167,
+      "acceleration": 22,
+      "accelerationAfterburner": 30,
+      "turnRate": 35.8,
+      "turnRateHighSpeed": 12,
+      "optimalTurningSpeed": 612,
+      "rollRate": 100,
+      "stallSpeed": 162,
+      "afterburnerFuel": 30,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 3.8,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 4
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 390,
+          "idealRange": 0.3,
+          "reticleRange": 0.8,
+          "spinupTime": 1,
+          "spread": "medium",
+          "overheatTime": 12.5,
+          "ammo": "∞",
+          "armorPiercing": "high"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Medium",
+          "rangeValue": 1.5,
+          "quantity": 24,
+          "damage": 45,
+          "speed": 2448,
+          "blastRadius": 9,
+          "rateOfFire": 4
+        }
+      ]
+    },
+    "image_file": "a10a.webp"
+  },
+  "family:f15c": {
+    "family_id": "family:f15c",
+    "vehicle_config_id": "aircraft:f15c-v2",
+    "name": "F-15 Eagle",
+    "role": "Heavy Fighter",
+    "hangar_level": 14,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 2
+    },
+    "traits": [],
+    "stats": {
+      "health": 170,
+      "topSpeed": 882,
+      "topSpeedAfterburner": 1411,
+      "climbSpeed": 564,
+      "acceleration": 28,
+      "accelerationAfterburner": 45,
+      "turnRate": 35,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 882,
+      "rollRate": 190,
+      "stallSpeed": 288,
+      "afterburnerFuel": 16,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 223,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.8,
+          "spread": "low",
+          "overheatTime": 8.55,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f15c.webp"
+  },
+  "family:mirage-2000": {
+    "family_id": "family:mirage-2000",
+    "vehicle_config_id": "aircraft:mirage-2000",
+    "name": "Mirage 2000",
+    "role": "Medium Fighter",
+    "hangar_level": 14,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 2,
+      "speed": 3,
+      "agility": 3
+    },
+    "traits": [
+      "delta wing",
+      "cruising altitude",
+      "expert cannons"
+    ],
+    "stats": {
+      "health": 130,
+      "topSpeed": 810,
+      "topSpeedAfterburner": 1411,
+      "climbSpeed": 611,
+      "acceleration": 32,
+      "accelerationAfterburner": 55,
+      "turnRate": 39,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 810,
+      "rollRate": 175,
+      "stallSpeed": 216,
+      "afterburnerFuel": 12,
+      "flareCount": 2,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 7.6,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 384,
+          "idealRange": 0.8,
+          "reticleRange": 1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 1.97,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.5,
+          "quantity": 2,
+          "damage": 80,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Hunter",
+          "rangeType": "Medium range",
+          "rangeValue": 7,
+          "quantity": 4,
+          "damage": 95,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 0.6,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "mirage-2000.webp"
+  },
+  "family:su30": {
+    "family_id": "family:su30",
+    "vehicle_config_id": "aircraft:su30",
+    "name": "Su-30 Strike Flanker",
+    "role": "Heavy Fighter",
+    "hangar_level": 15,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 2
+    },
+    "traits": [],
+    "stats": {
+      "health": 160,
+      "topSpeed": 828,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 544,
+      "acceleration": 21,
+      "accelerationAfterburner": 35,
+      "turnRate": 35.5,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 828,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 170,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "su30.webp"
+  },
+  "family:su33": {
+    "family_id": "family:su33",
+    "vehicle_config_id": "aircraft:su33",
+    "name": "Su-33 Sea Flanker",
+    "role": "Heavy Fighter",
+    "hangar_level": 15,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 2
+    },
+    "traits": [],
+    "stats": {
+      "health": 160,
+      "topSpeed": 846,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 544,
+      "acceleration": 22,
+      "accelerationAfterburner": 35,
+      "turnRate": 35.2,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 846,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 170,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Manual",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 6,
+          "damage": 85,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "su33.webp"
+  },
+  "family:f18f": {
+    "family_id": "family:f18f",
+    "vehicle_config_id": "aircraft:f18f",
+    "name": "F/A-18F Super Hornet",
+    "role": "Heavy Fighter",
+    "hangar_level": 16,
+    "difficulty": 2,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 2
+    },
+    "traits": [],
+    "stats": {
+      "health": 160,
+      "topSpeed": 666,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 544,
+      "acceleration": 17,
+      "accelerationAfterburner": 35,
+      "turnRate": 35.4,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 666,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 245,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.6,
+          "spread": "low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f18f.webp"
+  },
+  "family:jas39e-gripen": {
+    "family_id": "family:jas39e-gripen",
+    "vehicle_config_id": "aircraft:jas39",
+    "name": "JAS39 Gripen",
+    "role": "Light Fighter",
+    "hangar_level": 16,
+    "difficulty": 2,
+    "ratings": {
+      "durability": 1,
+      "speed": 3,
+      "agility": 5
+    },
+    "traits": [
+      "delta wing",
+      "look and shoot"
+    ],
+    "stats": {
+      "health": 95,
+      "topSpeed": 900,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 408,
+      "acceleration": 26,
+      "accelerationAfterburner": 50,
+      "turnRate": 41,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 720,
+      "rollRate": 240,
+      "stallSpeed": 234,
+      "afterburnerFuel": 13,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 5.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 8
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 148,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.18,
+          "ammo": "∞",
+          "armorPiercing": "High"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 35,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Long Range",
+          "rangeValue": 12,
+          "quantity": 2,
+          "damage": 80,
+          "speed": 5400,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "jas39e-gripen.webp"
+  },
+  "family:su34": {
+    "family_id": "family:su34",
+    "vehicle_config_id": "aircraft:su34",
+    "name": "Su-34 Fullback",
+    "role": "Attack",
+    "hangar_level": 16,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 4,
+      "speed": 2,
+      "agility": 2
+    },
+    "traits": [
+      "armor plating"
+    ],
+    "stats": {
+      "health": 180,
+      "topSpeed": 666,
+      "topSpeedAfterburner": 1260,
+      "climbSpeed": 379,
+      "acceleration": 19,
+      "accelerationAfterburner": 35,
+      "turnRate": 32.3,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 666,
+      "rollRate": 140,
+      "stallSpeed": 234,
+      "afterburnerFuel": 18,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 6.7,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 170,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 9.8,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": [
+        {
+          "type": "Light",
+          "rangeValue": 1.5,
+          "quantity": 120,
+          "damage": 30,
+          "speed": 3420,
+          "blastRadius": 8,
+          "rateOfFire": 8
+        }
+      ]
+    },
+    "image_file": "su34.webp"
+  },
+  "family:rafale": {
+    "family_id": "family:rafale",
+    "vehicle_config_id": "aircraft:rafale",
+    "name": "Rafale F3-R",
+    "role": "Medium Fighter",
+    "hangar_level": 17,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 4
+    },
+    "traits": [
+      "delta wing",
+      "look and shoot"
+    ],
+    "stats": {
+      "health": 130,
+      "topSpeed": 1108,
+      "topSpeedAfterburner": 1310,
+      "climbSpeed": 458,
+      "acceleration": 27,
+      "accelerationAfterburner": 45,
+      "turnRate": 39.5,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 792,
+      "rollRate": 230,
+      "stallSpeed": 198,
+      "afterburnerFuel": 13,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 7.6,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 192,
+          "idealRange": 0.8,
+          "reticleRange": 1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 3.4,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Medium range",
+          "rangeValue": 7,
+          "quantity": 6,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 45,
+          "lockAngle": 10,
+          "lockTime": 1.1,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "rafale.webp"
+  },
+  "family:su35s": {
+    "family_id": "family:su35s",
+    "vehicle_config_id": "aircraft:su35s",
+    "name": "Su-35 Super Flanker",
+    "role": "Heavy Fighter",
+    "hangar_level": 17,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 3
+    },
+    "traits": [],
+    "stats": {
+      "health": 160,
+      "topSpeed": 774,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 544,
+      "acceleration": 23,
+      "accelerationAfterburner": 40,
+      "turnRate": 38.3,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 774,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 170,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 6,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 2,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "su35s.webp"
+  },
+  "family:su47": {
+    "family_id": "family:su47",
+    "vehicle_config_id": "aircraft:su47",
+    "name": "Su-47 Berkut",
+    "role": "Heavy Fighter",
+    "hangar_level": 17,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 3,
+      "speed": 3,
+      "agility": 3
+    },
+    "traits": [],
+    "stats": {
+      "health": 160,
+      "topSpeed": 756,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 544,
+      "acceleration": 22,
+      "accelerationAfterburner": 40,
+      "turnRate": 38.8,
+      "turnRateHighSpeed": 13,
+      "optimalTurningSpeed": 756,
+      "rollRate": 170,
+      "stallSpeed": 252,
+      "afterburnerFuel": 14,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 3
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 170,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Medium range",
+          "rangeValue": 8,
+          "quantity": 6,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "su47.webp"
+  },
+  "family:kf21": {
+    "family_id": "family:kf21",
+    "vehicle_config_id": "aircraft:kf21",
+    "name": "KF-21 Boramae",
+    "role": "Medium Fighter",
+    "hangar_level": 18,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 2,
+      "speed": 3,
+      "agility": 4
+    },
+    "traits": [
+      "loyal wingman"
+    ],
+    "stats": {
+      "health": 130,
+      "topSpeed": 774,
+      "topSpeedAfterburner": 1360,
+      "climbSpeed": 517,
+      "acceleration": 26,
+      "accelerationAfterburner": 45,
+      "turnRate": 37.8,
+      "turnRateHighSpeed": 14,
+      "optimalTurningSpeed": 774,
+      "rollRate": 180,
+      "stallSpeed": 270,
+      "afterburnerFuel": 16,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 11.4,
+      "radarCone": 40,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 245,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.6,
+          "spread": "low",
+          "overheatTime": 4.22,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Long range",
+          "rangeValue": 12,
+          "quantity": 4,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "kf21.webp"
+  },
+  "family:typhoon": {
+    "family_id": "family:typhoon",
+    "vehicle_config_id": "aircraft:typhoon-v2",
+    "name": "Typhoon FGR4",
+    "role": "Medium Fighter",
+    "hangar_level": 18,
+    "difficulty": 2,
+    "ratings": {
+      "durability": 2,
+      "speed": 3,
+      "agility": 3
+    },
+    "traits": [
+      "delta wing",
+      "cruising altitude"
+    ],
+    "stats": {
+      "health": 135,
+      "topSpeed": 1107,
+      "topSpeedAfterburner": 1411,
+      "climbSpeed": 582,
+      "acceleration": 24,
+      "accelerationAfterburner": 45,
+      "turnRate": 39.5,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 738,
+      "rollRate": 190,
+      "stallSpeed": 288,
+      "afterburnerFuel": 14,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 35,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 118,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.83,
+          "ammo": "∞",
+          "armorPiercing": "high"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 4,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Long range",
+          "rangeValue": 12,
+          "quantity": 2,
+          "damage": 80,
+          "speed": 5400,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "typhoon.webp"
+  },
+  "family:f35c": {
+    "family_id": "family:f35c",
+    "vehicle_config_id": "aircraft:f35c",
+    "name": "F-35 Lightning",
+    "role": "Medium Fighter",
+    "hangar_level": 19,
+    "difficulty": 3,
+    "ratings": {
+      "durability": 1,
+      "speed": 2,
+      "agility": 3
+    },
+    "traits": [
+      "stealth"
+    ],
+    "stats": {
+      "health": 110,
+      "topSpeed": 774,
+      "topSpeedAfterburner": 1209,
+      "climbSpeed": 423,
+      "acceleration": 29,
+      "accelerationAfterburner": 45,
+      "turnRate": 38.1,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 774,
+      "rollRate": 210,
+      "stallSpeed": 270,
+      "afterburnerFuel": 14,
+      "flareCount": 3,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 7.6,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 7
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 185,
+          "idealRange": 0.4,
+          "reticleRange": 0.8,
+          "spinupTime": 0.4,
+          "spread": "low",
+          "overheatTime": 0,
+          "ammo": "400",
+          "armorPiercing": "high"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Radar",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f35c.webp"
+  },
+  "family:f22a": {
+    "family_id": "family:f22a",
+    "vehicle_config_id": "aircraft:f22",
+    "name": "F-22 Raptor",
+    "role": "Heavy Fighter",
+    "hangar_level": 20,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 2,
+      "speed": 3,
+      "agility": 3
+    },
+    "traits": [
+      "stealth"
+    ],
+    "stats": {
+      "health": 135,
+      "topSpeed": 1215,
+      "topSpeedAfterburner": 1411,
+      "climbSpeed": 564,
+      "acceleration": 26,
+      "accelerationAfterburner": 45,
+      "turnRate": 39,
+      "turnRateHighSpeed": 16,
+      "optimalTurningSpeed": 810,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": 245,
+          "idealRange": 0.4,
+          "reticleRange": 0.9,
+          "spinupTime": 0.6,
+          "spread": "low",
+          "overheatTime": 4.22,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "f22a.webp"
+  },
+  "family:j20": {
+    "family_id": "family:j20",
+    "vehicle_config_id": "aircraft:j20",
+    "name": "J-20 Mighty Dragon",
+    "role": "Interceptor",
+    "hangar_level": 20,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 2,
+      "speed": 5,
+      "agility": 1
+    },
+    "traits": [
+      "stealth",
+      "cruising altitude",
+      "delta wing",
+      "look and shoot"
+    ],
+    "stats": {
+      "health": 125,
+      "topSpeed": 972,
+      "topSpeedAfterburner": 1450,
+      "climbSpeed": 870,
+      "acceleration": 27,
+      "accelerationAfterburner": 40,
+      "turnRate": 30.9,
+      "turnRateHighSpeed": 15,
+      "optimalTurningSpeed": 972,
+      "rollRate": 140,
+      "stallSpeed": 342,
+      "afterburnerFuel": 17,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 14.3,
+      "radarCone": 45,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 5
+    },
+    "weapons": {
+      "cannons": [],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 10,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Long range",
+          "rangeValue": 12,
+          "quantity": 4,
+          "damage": 100,
+          "speed": 4320,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "j20.webp"
+  },
+  "family:su57": {
+    "family_id": "family:su57",
+    "vehicle_config_id": "aircraft:su57",
+    "name": "Su-57 Felon",
+    "role": "Heavy Fighter",
+    "hangar_level": 20,
+    "difficulty": 4,
+    "ratings": {
+      "durability": 2,
+      "speed": 3,
+      "agility": 3
+    },
+    "traits": [
+      "stealth"
+    ],
+    "stats": {
+      "health": 135,
+      "topSpeed": 792,
+      "topSpeedAfterburner": 1411,
+      "climbSpeed": 564,
+      "acceleration": 25,
+      "accelerationAfterburner": 45,
+      "turnRate": 39.4,
+      "turnRateHighSpeed": 16,
+      "optimalTurningSpeed": 792,
+      "rollRate": 180,
+      "stallSpeed": 288,
+      "afterburnerFuel": 15,
+      "flareCount": 4,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": 3,
+      "radarRange": 9.5,
+      "radarCone": 30,
+      "lockWarningRange": 8,
+      "missileWarningRange": 8,
+      "fuelRegenerationTime": 16,
+      "turnResponsiveness": 6
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Precision",
+          "maxDamage": 170,
+          "idealRange": 0.9,
+          "reticleRange": 1.1,
+          "spinupTime": 0,
+          "spread": "very low",
+          "overheatTime": 4.61,
+          "ammo": "∞",
+          "armorPiercing": "medium"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": 2.8,
+          "quantity": 2,
+          "damage": 75,
+          "speed": 3240,
+          "turnRate": 15,
+          "lockAngle": 7,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Medium range",
+          "rangeValue": 7.5,
+          "quantity": 4,
+          "damage": 80,
+          "speed": 4680,
+          "turnRate": 15,
+          "lockAngle": 5,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "su57.webp"
+  }
+}

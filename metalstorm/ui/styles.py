@@ -438,4 +438,23 @@ QStatusBar {
     font-family: "Segoe UI", Arial, sans-serif;
     font-size: 12px;
 }
+
+QProgressBar {
+    background-color: #0a1018;
+    border: 1px solid #24364a;
+    border-radius: 6px;
+    text-align: center;
+    color: #f4f8fc;
+    font-weight: 700;
+    font-size: 11.5px;
+}
+
+QProgressBar::chunk {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 1, y2: 0,
+        stop: 0 #0b6d94,
+        stop: 1 #5ad9ff
+    );
+    border-radius: 5px;
+}
 """

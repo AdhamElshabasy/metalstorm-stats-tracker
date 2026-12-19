@@ -15,6 +15,14 @@ from metalstorm.core.models import (
     MetalstormAPIError,
 )
 from metalstorm.core.session import DEFAULT_SESSION_PATH, SessionStore
+from metalstorm.core.updater import (
+    ReleaseInfo,
+    check_for_update,
+    download_release_exe,
+    get_download_directory,
+    is_newer_version,
+    parse_version,
+)
 
 __all__ = [
     "AIRCRAFT_CATALOG",
@@ -27,7 +35,13 @@ __all__ = [
     "DEFAULT_SESSION_PATH",
     "MetalstormAPIError",
     "MetalstormClient",
+    "ReleaseInfo",
     "SessionStore",
+    "check_for_update",
+    "download_release_exe",
     "get_aircraft_info",
     "get_all_aircraft",
+    "get_download_directory",
+    "is_newer_version",
+    "parse_version",
 ]

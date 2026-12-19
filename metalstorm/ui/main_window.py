@@ -31,7 +31,9 @@ from metalstorm import __version__
 from metalstorm.core.catalog import AIRCRAFT_CATALOG
 from metalstorm.core.client import MetalstormClient
 from metalstorm.core.models import AccountStats, AuthRequiredError
+from metalstorm.core.updater import ReleaseInfo, check_for_update
 from metalstorm.ui.dialogs.otp_login import OtpLoginDialog
+from metalstorm.ui.dialogs.update_dialog import UpdateDialog
 from metalstorm.ui.views import CareerCardsView, FleetView, FullCatalogView
 from metalstorm.ui.widgets.animations import RadarWidget, ScanProgressBar
 from metalstorm.ui.widgets.cards import KpiCard
@@ -46,8 +48,10 @@ class MetalstormTrackerWindow(QMainWindow):
         self.accounts: Dict[str, AccountStats] = {}
         self.baselines: Dict[str, Dict[str, int]] = {}
         self._worker: Optional[ApiWorker] = None
+        self._update_worker: Optional[ApiWorker] = None
         self._is_fetching = False
         self._otp_dialog_open = False
+        self._update_dialog_open = False
 
         self.setWindowTitle(f"Metalstorm Live Hangar & Stats Tracker v{__version__}")
         self.resize(1320, 860)
@@ -59,6 +63,7 @@ class MetalstormTrackerWindow(QMainWindow):
         self._update_session_pill()
 
         QTimer.singleShot(150, self._startup_flow)
+        QTimer.singleShot(600, self._check_for_updates_on_startup)
 
     def _build_ui(self) -> None:
         central = QWidget()
@@ -171,6 +176,15 @@ class MetalstormTrackerWindow(QMainWindow):
         self.setStatusBar(self.status_bar)
         self.status_bar.showMessage("Ready.")
 
+        self.version_label = QLabel(f"v{__version__}")
+        self.version_label.setObjectName("Chip")
+        self.version_label.setStyleSheet(
+            "font-size: 11.5px; font-weight: 700; color: #7cd4f0;"
+            "background-color: #0b1622; border: 1px solid #1e374d;"
+            "border-radius: 4px; padding: 2px 8px; margin-right: 6px;"
+        )
+        self.status_bar.addPermanentWidget(self.version_label)
+
     def _build_career_table_tab(self) -> QWidget:
         tab = QWidget()
         layout = QVBoxLayout(tab)
@@ -227,6 +241,27 @@ class MetalstormTrackerWindow(QMainWindow):
                 auto_send_otp=False,
                 reason_text="Sign in with your Metalstorm email to load your live stats.",
             )
+
+    def _check_for_updates_on_startup(self) -> None:
+        """Silently check GitHub Releases in the background on every launch."""
+        self._update_worker = ApiWorker(lambda: check_for_update(__version__), self)
+        self._update_worker.finished_ok.connect(self._on_update_check_finished)
+        self._update_worker.start()
+
+    def _on_update_check_finished(self, release: Optional[ReleaseInfo]) -> None:
+        if release is None or self._update_dialog_open:
+            return
+        # If OTP login modal is currently open, wait briefly and retry showing update prompt
+        if self._otp_dialog_open:
+            QTimer.singleShot(1500, lambda: self._on_update_check_finished(release))
+            return
+
+        self._update_dialog_open = True
+        try:
+            dlg = UpdateDialog(release, current_version=__version__, parent=self)
+            dlg.exec()
+        finally:
+            self._update_dialog_open = False
 
     def _update_session_pill(self) -> None:
         text = self.client.session_status_text()

@@ -14,16 +14,21 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 from PyQt6.QtWidgets import QApplication
 
+from metalstorm import __version__
 from metalstorm.core import (
     AIRCRAFT_CATALOG,
     AuthRequiredError,
     DEFAULT_SESSION_PATH,
     MetalstormClient,
+    ReleaseInfo,
+    download_release_exe,
     get_aircraft_info,
     get_all_aircraft,
+    is_newer_version,
+    parse_version,
 )
 from metalstorm.ui import DARK_QSS, MetalstormTrackerWindow
-from metalstorm.ui.dialogs import OtpLoginDialog
+from metalstorm.ui.dialogs import OtpLoginDialog, UpdateDialog
 from metalstorm.ui.widgets.aircraft_art import load_plane_pixmap
 
 
@@ -198,6 +203,7 @@ class TestMetalstormApp(unittest.TestCase):
             dlg.close()
 
             win = MetalstormTrackerWindow(client=client)
+            self.assertEqual(win.version_label.text(), f"v{__version__}")
             win.radar.set_mode("syncing")
             win.radar.repaint()
             win.scan_bar.start()
@@ -205,6 +211,64 @@ class TestMetalstormApp(unittest.TestCase):
             win.scan_bar.stop()
             win.kpi_trophies.animate_number(1250, lambda v: f"{int(round(v)):,}", "+25 this session", 25)
             win.close()
+
+    def test_updater_version_comparison_download_and_dialog(self) -> None:
+        self.assertEqual(parse_version("v1.2.0"), (1, 2, 0))
+        self.assertTrue(is_newer_version("v1.2.0", "1.1.2"))
+        self.assertFalse(is_newer_version("v1.2.0", "1.2.0"))
+        self.assertFalse(is_newer_version("v1.1.9", "1.2.0"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            # Simulate an existing older .exe in the same directory
+            old_exe = tmp_dir / "MetalstormLiveTracker_v1.1.2.exe"
+            old_exe.write_bytes(b"OLD_EXE")
+
+            release = ReleaseInfo(
+                version="1.3.0",
+                tag_name="v1.3.0",
+                title="v1.3.0 — New Features",
+                notes="- Added awesome stuff",
+                html_url="https://github.com/AdhamElshabasy/metalstorm-stats-tracker/releases/tag/v1.3.0",
+                asset_name="MetalstormLiveTracker_v1.3.0.exe",
+                asset_download_url="https://example.com/MetalstormLiveTracker_v1.3.0.exe",
+                asset_size_bytes=12,
+            )
+
+            # Mock streaming response
+            from unittest.mock import patch
+
+            fake_resp = MagicMock()
+            fake_resp.headers = {"content-length": "12"}
+            fake_resp.iter_content.return_value = [b"NEW_EXE", b"_DATA"]
+            fake_resp.__enter__.return_value = fake_resp
+            fake_resp.__exit__.return_value = None
+
+            seen_progress = []
+            with patch("metalstorm.core.updater.requests.get", return_value=fake_resp):
+                saved = download_release_exe(
+                    release,
+                    dest_dir=tmp_dir,
+                    progress_cb=lambda d, t: seen_progress.append((d, t)),
+                )
+
+            self.assertEqual(saved.name, "MetalstormLiveTracker_v1.3.0.exe")
+            self.assertEqual(saved.read_bytes(), b"NEW_EXE_DATA")
+            # Old exe must still be preserved!
+            self.assertTrue(old_exe.exists())
+            self.assertEqual(seen_progress[-1], (12, 12))
+
+            # Headless UpdateDialog test
+            dlg = UpdateDialog(release, current_version="1.2.0", dest_dir=tmp_dir)
+            self.assertFalse(dlg.progress_bar.isVisible())
+            dlg._on_progress(6, 12)
+            self.assertEqual(dlg.progress_bar.value(), 50)
+            dlg._on_download_complete(saved)
+            self.assertTrue(dlg.should_terminate_app)
+            self.assertIn("delete the old version", dlg.status_label.text().lower())
+            # Prevent QApplication.quit() during test teardown
+            dlg.should_terminate_app = False
+            dlg.close()
 
 
 if __name__ == "__main__":

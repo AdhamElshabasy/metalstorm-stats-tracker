@@ -1,16 +1,18 @@
-"""Full Metalstorm Aircraft Catalog tab (all 46 aircraft with high-res renders & specs)."""
+"""Full Metalstorm Aircraft Catalog tab with List / Card Grid view toggle and High-Res Inspector."""
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPushButton,
     QScrollArea,
     QSplitter,
     QVBoxLayout,
@@ -21,9 +23,12 @@ from metalstorm.core.catalog import AircraftInfo, get_all_aircraft
 from metalstorm.core.models import AccountStats, AircraftStat
 from metalstorm.ui.widgets.aircraft_art import AircraftThumbnail
 from metalstorm.ui.widgets.aircraft_inspector import AircraftInspectorPanel
+from metalstorm.ui.widgets.hud_icons import HudCornerFrame
 
 
-class _CatalogAircraftCard(QFrame):
+class _CatalogListRow(QFrame):
+    """Compact horizontal tactical row for Full Catalog (List View)."""
+
     clicked = pyqtSignal(str)
 
     def __init__(
@@ -40,43 +45,59 @@ class _CatalogAircraftCard(QFrame):
         self.set_selected(selected)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 9, 12, 9)
+        layout.setContentsMargins(12, 9, 14, 9)
         layout.setSpacing(12)
 
-        thumb = AircraftThumbnail(info.image_path, info.name, width=84, height=46)
-        layout.addWidget(thumb)
+        layout.addWidget(AircraftThumbnail(info.image_path, info.name, width=74, height=44))
 
-        mid = QVBoxLayout()
-        mid.setSpacing(3)
-
-        top_row = QHBoxLayout()
-        top_row.setSpacing(6)
+        # Name + Role + Status
+        name_col = QVBoxLayout()
+        name_col.setSpacing(2)
+        top = QHBoxLayout()
+        top.setSpacing(6)
         name_lbl = QLabel(info.full_name)
         name_lbl.setStyleSheet(
-            "font-size: 15px; font-weight: 700; color: #f4f8fc;"
+            "font-size: 14.5px; font-weight: 700; color: #f4f8fc;"
             if self._owned
-            else "font-size: 15px; font-weight: 600; color: #d0dfee;"
+            else "font-size: 14.5px; font-weight: 600; color: #d0dfee;"
         )
-        top_row.addWidget(name_lbl)
+        top.addWidget(name_lbl)
 
         status = QLabel(f"OWNED LV.{owned.plane_level}" if owned else "LOCKED")
         status.setObjectName("ChipOwned" if owned else "ChipLocked")
-        top_row.addWidget(status)
-        top_row.addStretch()
-        mid.addLayout(top_row)
+        top.addWidget(status)
+        top.addStretch()
+        name_col.addLayout(top)
 
-        specs_str = (
-            f"{info.role}  •  HP {info.health}  •  {info.top_speed_ab} km/h  •  Radar {info.radar_range} km"
-            if info.stats
-            else info.role
-        )
-        sub_lbl = QLabel(specs_str)
-        sub_lbl.setStyleSheet("font-family: 'Segoe UI', Arial, sans-serif; font-size: 12.5px; color: #b6c8db;")
-        mid.addWidget(sub_lbl)
-        layout.addLayout(mid, stretch=1)
+        cls_lbl = QLabel(f"CLASS: {info.role.upper()}")
+        cls_lbl.setStyleSheet("font-size: 11px; font-weight: 600; color: #7fa2b8; letter-spacing: 0.6px;")
+        name_col.addWidget(cls_lbl)
+        layout.addLayout(name_col, stretch=3)
+
+        # Quick numeric columns: HP, Speed, Radar, Turn
+        for val_txt, sub_txt, color in (
+            (f"{info.health}", "HP", "#22c55e"),
+            (f"{info.top_speed_ab}", "KM/H", "#38e8ff"),
+            (f"{info.radar_range:.1f}", "RADAR", "#e2ecf7"),
+            (f"{info.turn_rate:.1f}°", "TURN", "#f5c542"),
+        ):
+            col = QVBoxLayout()
+            col.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            col.setSpacing(1)
+            v = QLabel(val_txt)
+            v.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            v.setStyleSheet(f"font-size: 13.5px; font-weight: 700; color: {color};")
+            s = QLabel(sub_txt)
+            s.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            s.setStyleSheet("font-size: 9.5px; font-weight: 700; color: #70889e;")
+            col.addWidget(v)
+            col.addWidget(s)
+            layout.addLayout(col, stretch=1)
 
         hl_chip = QLabel(f"HL {info.hangar_level}")
         hl_chip.setObjectName("ChipAccent" if self._owned else "Chip")
+        hl_chip.setFixedWidth(54)
+        hl_chip.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(hl_chip)
 
     def set_selected(self, selected: bool) -> None:
@@ -92,16 +113,118 @@ class _CatalogAircraftCard(QFrame):
         super().mousePressEvent(event)
 
 
-class FullCatalogView(QWidget):
-    """Browse all 46 Metalstorm aircraft with high-res renders, specs, and ownership status."""
+class _CatalogGridCard(HudCornerFrame):
+    """Cyber-HUD grid card with corner brackets and 4-box flight spec strip (Card View)."""
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    clicked = pyqtSignal(str)
+
+    def __init__(
+        self,
+        info: AircraftInfo,
+        owned: Optional[AircraftStat],
+        selected: bool = False,
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        accent = "#22d3ee" if selected else ("#1f5c6e" if owned else "#182c3a")
+        super().__init__(accent=accent, parent=parent)
+        self.family_id = info.family_id
+        self._owned = owned is not None
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.set_selected(selected)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(14, 12, 14, 12)
+        root.setSpacing(10)
+
+        # Top row: thumb + name/role/status + Hangar Level
+        top = QHBoxLayout()
+        top.setSpacing(10)
+        top.addWidget(AircraftThumbnail(info.image_path, info.name, width=76, height=46))
+
+        mid = QVBoxLayout()
+        mid.setSpacing(3)
+        name_lbl = QLabel(info.full_name)
+        name_lbl.setStyleSheet(
+            "font-size: 14.5px; font-weight: 700; color: #f4f8fc;"
+            if self._owned
+            else "font-size: 14.5px; font-weight: 600; color: #d0dfee;"
+        )
+        mid.addWidget(name_lbl)
+
+        meta_row = QHBoxLayout()
+        meta_row.setSpacing(6)
+        status = QLabel(f"OWNED LV.{owned.plane_level}" if owned else "LOCKED")
+        status.setObjectName("ChipOwned" if owned else "ChipLocked")
+        meta_row.addWidget(status)
+        role_lbl = QLabel(info.role.upper())
+        role_lbl.setStyleSheet("font-size: 10.5px; font-weight: 600; color: #8aa4ba;")
+        meta_row.addWidget(role_lbl)
+        meta_row.addStretch()
+        mid.addLayout(meta_row)
+        top.addLayout(mid, stretch=1)
+
+        hl_chip = QLabel(f"HL {info.hangar_level}")
+        hl_chip.setObjectName("ChipAccent" if self._owned else "Chip")
+        top.addWidget(hl_chip)
+        root.addLayout(top)
+
+        # Bottom 4-box spec strip
+        strip = QHBoxLayout()
+        strip.setSpacing(6)
+        strip.addWidget(self._spec_box("HEALTH", f"{info.health}", "#22c55e"))
+        strip.addWidget(self._spec_box("SPEED", f"{info.top_speed_ab}", "#38e8ff"))
+        strip.addWidget(self._spec_box("RADAR", f"{info.radar_range:.1f}km", "#e2ecf7"))
+        strip.addWidget(self._spec_box("TURN", f"{info.turn_rate:.1f}°", "#f5c542"))
+        root.addLayout(strip)
+
+    @staticmethod
+    def _spec_box(label: str, value: str, color: str) -> QFrame:
+        box = QFrame()
+        box.setObjectName("SpecCell")
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(8, 6, 8, 6)
+        lay.setSpacing(2)
+        l = QLabel(label)
+        l.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        l.setStyleSheet("font-size: 9.5px; font-weight: 700; color: #7e97ad; letter-spacing: 0.7px;")
+        v = QLabel(value)
+        v.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.setStyleSheet(f"font-size: 13.5px; font-weight: 700; color: {color};")
+        lay.addWidget(l)
+        lay.addWidget(v)
+        return box
+
+    def set_selected(self, selected: bool) -> None:
+        self.set_accent("#22d3ee" if selected else ("#1f5c6e" if self._owned else "#182c3a"))
+        if selected:
+            self.setObjectName("AircraftCardSelected")
+        else:
+            self.setObjectName("AircraftCard" if self._owned else "AircraftCardLocked")
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def mousePressEvent(self, event) -> None:
+        self.clicked.emit(self.family_id)
+        super().mousePressEvent(event)
+
+
+class FullCatalogView(QWidget):
+    """Browse all Metalstorm aircraft with List / Card Grid toggle, high-res renders, and specs."""
+
+    def __init__(
+        self,
+        initial_view_mode: str = "cards",
+        on_view_mode_changed: Optional[Callable[[str], None]] = None,
+        parent: Optional[QWidget] = None,
+    ) -> None:
         super().__init__(parent)
         self._all_planes: List[AircraftInfo] = get_all_aircraft()
         self._planes_by_id: Dict[str, AircraftInfo] = {p.family_id: p for p in self._all_planes}
         self._account: Optional[AccountStats] = None
         self._selected_family: Optional[str] = self._all_planes[0].family_id if self._all_planes else None
-        self._cards: List[_CatalogAircraftCard] = []
+        self._view_mode: str = initial_view_mode if initial_view_mode in ("list", "cards") else "cards"
+        self._on_view_mode_changed = on_view_mode_changed
+        self._items: List[QWidget] = []
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)
@@ -110,32 +233,52 @@ class FullCatalogView(QWidget):
         # Controls bar
         bar = QHBoxLayout()
         bar.setSpacing(8)
+
+        self.db_title = QLabel(f">_ FULL CATALOG // {len(self._all_planes)} AIRCRAFT")
+        self.db_title.setObjectName("SectionHeader")
+        bar.addWidget(self.db_title)
+        bar.addStretch()
+
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Search all aircraft by name, role, or trait...")
-        self.search_input.textChanged.connect(self._render_cards)
-        bar.addWidget(self.search_input, stretch=2)
+        self.search_input.setPlaceholderText("Search aircraft, role, or trait...")
+        self.search_input.setMinimumWidth(190)
+        self.search_input.textChanged.connect(self._render_items)
+        bar.addWidget(self.search_input)
 
         self.ownership_filter = QComboBox()
         self.ownership_filter.addItems(["All Aircraft", "Owned Only", "Locked Only"])
-        self.ownership_filter.currentTextChanged.connect(self._render_cards)
+        self.ownership_filter.currentTextChanged.connect(self._render_items)
         bar.addWidget(self.ownership_filter)
 
         self.role_filter = QComboBox()
         self.role_filter.addItems(
             ["All Roles", "Light Fighter", "Medium Fighter", "Heavy Fighter", "Interceptor", "Attack"]
         )
-        self.role_filter.currentTextChanged.connect(self._render_cards)
+        self.role_filter.currentTextChanged.connect(self._render_items)
         bar.addWidget(self.role_filter)
 
         self.sort_combo = QComboBox()
         self.sort_combo.addItems(["Hangar Level", "Name", "Health", "Top Speed", "Radar Range", "Turn Rate"])
-        self.sort_combo.currentTextChanged.connect(self._render_cards)
+        self.sort_combo.currentTextChanged.connect(self._render_items)
         bar.addWidget(self.sort_combo)
+
+        # List / Cards view toggle buttons
+        self.list_mode_btn = QPushButton("☰ List")
+        self.list_mode_btn.setCheckable(True)
+        self.list_mode_btn.clicked.connect(lambda: self.set_view_mode("list"))
+        bar.addWidget(self.list_mode_btn)
+
+        self.cards_mode_btn = QPushButton("⊞ Cards")
+        self.cards_mode_btn.setCheckable(True)
+        self.cards_mode_btn.clicked.connect(lambda: self.set_view_mode("cards"))
+        bar.addWidget(self.cards_mode_btn)
 
         self.count_lbl = QLabel("")
         self.count_lbl.setObjectName("Chip")
         bar.addWidget(self.count_lbl)
         root.addLayout(bar)
+
+        self._sync_toggle_buttons()
 
         # Split view
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -144,12 +287,12 @@ class FullCatalogView(QWidget):
 
         left_scroll = QScrollArea()
         left_scroll.setWidgetResizable(True)
-        left_scroll.setMinimumWidth(520)
+        left_scroll.setMinimumWidth(560)
         left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._list_host = QWidget()
         self._list_layout = QVBoxLayout(self._list_host)
         self._list_layout.setContentsMargins(0, 0, 8, 0)
-        self._list_layout.setSpacing(7)
+        self._list_layout.setSpacing(8)
         self._list_layout.addStretch()
         left_scroll.setWidget(self._list_host)
 
@@ -159,22 +302,41 @@ class FullCatalogView(QWidget):
         splitter.addWidget(self.inspector)
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 2)
-        splitter.setSizes([740, 480])
+        splitter.setSizes([780, 460])
         root.addWidget(splitter, stretch=1)
 
-        self._render_cards()
+        self._render_items()
+
+    def set_view_mode(self, mode: str) -> None:
+        if mode not in ("list", "cards"):
+            return
+        self._view_mode = mode
+        self._sync_toggle_buttons()
+        if self._on_view_mode_changed:
+            self._on_view_mode_changed(mode)
+        self._render_items()
+
+    def _sync_toggle_buttons(self) -> None:
+        is_list = self._view_mode == "list"
+        self.list_mode_btn.setChecked(is_list)
+        self.cards_mode_btn.setChecked(not is_list)
+        self.list_mode_btn.setObjectName("PrimaryButton" if is_list else "")
+        self.cards_mode_btn.setObjectName("PrimaryButton" if not is_list else "")
+        for btn in (self.list_mode_btn, self.cards_mode_btn):
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
 
     def set_account(self, account: Optional[AccountStats]) -> None:
         self._account = account
-        self._render_cards()
+        self._render_items()
 
-    def _render_cards(self) -> None:
+    def _render_items(self) -> None:
         while self._list_layout.count():
             item = self._list_layout.takeAt(0)
             w = item.widget()
             if w is not None:
                 w.deleteLater()
-        self._cards.clear()
+        self._items.clear()
 
         owned_map = self._account.owned_by_family if self._account else {}
         query = self.search_input.text().strip().lower()
@@ -214,7 +376,7 @@ class FullCatalogView(QWidget):
 
         if not filtered:
             lbl = QLabel("No aircraft match your filters.")
-            lbl.setStyleSheet("color: #6d7f95; padding: 16px;")
+            lbl.setStyleSheet("color: #7f99b0; padding: 16px;")
             self._list_layout.addWidget(lbl)
             self._list_layout.addStretch()
             return
@@ -222,23 +384,41 @@ class FullCatalogView(QWidget):
         if self._selected_family not in {p.family_id for p in filtered}:
             self._selected_family = filtered[0].family_id
 
-        for info in filtered:
-            card = _CatalogAircraftCard(
-                info=info,
-                owned=owned_map.get(info.family_id),
-                selected=(info.family_id == self._selected_family),
-            )
-            card.clicked.connect(self._on_select)
-            self._list_layout.addWidget(card)
-            self._cards.append(card)
-        self._list_layout.addStretch()
+        if self._view_mode == "list":
+            for info in filtered:
+                row = _CatalogListRow(
+                    info=info,
+                    owned=owned_map.get(info.family_id),
+                    selected=(info.family_id == self._selected_family),
+                )
+                row.clicked.connect(self._on_select)
+                self._list_layout.addWidget(row)
+                self._items.append(row)
+        else:
+            grid_host = QWidget()
+            grid = QGridLayout(grid_host)
+            grid.setContentsMargins(0, 0, 0, 0)
+            grid.setSpacing(10)
+            cols = 2
+            for idx, info in enumerate(filtered):
+                card = _CatalogGridCard(
+                    info=info,
+                    owned=owned_map.get(info.family_id),
+                    selected=(info.family_id == self._selected_family),
+                )
+                card.clicked.connect(self._on_select)
+                grid.addWidget(card, idx // cols, idx % cols)
+                self._items.append(card)
+            self._list_layout.addWidget(grid_host)
 
+        self._list_layout.addStretch()
         self._sync_inspector()
 
     def _on_select(self, family_id: str) -> None:
         self._selected_family = family_id
-        for card in self._cards:
-            card.set_selected(card.family_id == family_id)
+        for widget in self._items:
+            if hasattr(widget, "set_selected") and hasattr(widget, "family_id"):
+                widget.set_selected(widget.family_id == family_id)  # type: ignore[attr-defined]
         self._sync_inspector()
 
     def _sync_inspector(self) -> None:

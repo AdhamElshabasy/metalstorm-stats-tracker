@@ -10,6 +10,7 @@ import json
 import os
 import random
 import re
+import shutil
 import string
 import sys
 import time
@@ -19,22 +20,70 @@ from typing import List, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _SESSION_SLOT_RE = re.compile(r"^session_(\d+)\.json$", re.IGNORECASE)
+_LEGACY_DATA_RE = re.compile(
+    r"^(?:session(?:_\d+)?|history(?:_\d+)?|active_session)\.json$",
+    re.IGNORECASE,
+)
+
+
+def migrate_legacy_data_files(root_dir: Path, data_dir: Path) -> List[str]:
+    """Silently move legacy root-level session/history JSON files into data_dir.
+
+    Never overwrites a file that already exists inside data_dir.
+    Returns the list of migrated filenames.
+    """
+    moved: List[str] = []
+    if not root_dir.exists() or root_dir.resolve() == data_dir.resolve():
+        return moved
+
+    legacy_files = [
+        item
+        for item in root_dir.iterdir()
+        if item.is_file() and _LEGACY_DATA_RE.match(item.name)
+    ]
+    if not legacy_files:
+        return moved
+
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return moved
+
+    for src in legacy_files:
+        dst = data_dir / src.name
+        if dst.exists():
+            continue
+        try:
+            shutil.move(str(src), str(dst))
+            moved.append(src.name)
+        except OSError:
+            pass
+    return moved
 
 
 def _resolve_session_dir() -> Path:
-    """Return the writable directory where session*.json files live."""
+    """Return the writable `data/` directory where session & history JSON files live."""
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
+        data_dir = exe_dir / "data"
         try:
-            test_file = exe_dir / ".ms_write_test"
+            data_dir.mkdir(parents=True, exist_ok=True)
+            test_file = data_dir / ".ms_write_test"
             test_file.write_text("", encoding="utf-8")
             test_file.unlink(missing_ok=True)
-            return exe_dir
+            migrate_legacy_data_files(exe_dir, data_dir)
+            return data_dir
         except OSError:
-            local_app = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "MetalstormLiveTracker"
-            local_app.mkdir(parents=True, exist_ok=True)
-            return local_app
-    return PROJECT_ROOT
+            local_root = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "MetalstormLiveTracker"
+            local_data = local_root / "data"
+            local_data.mkdir(parents=True, exist_ok=True)
+            migrate_legacy_data_files(local_root, local_data)
+            return local_data
+
+    data_dir = PROJECT_ROOT / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    migrate_legacy_data_files(PROJECT_ROOT, data_dir)
+    return data_dir
 
 
 DEFAULT_SESSION_DIR = _resolve_session_dir()

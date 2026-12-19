@@ -19,6 +19,7 @@ from metalstorm.core import (
     AIRCRAFT_CATALOG,
     AuthRequiredError,
     DEFAULT_SESSION_PATH,
+    HistoryStore,
     MetalstormClient,
     ReleaseInfo,
     SessionManager,
@@ -26,8 +27,12 @@ from metalstorm.core import (
     download_release_exe,
     get_aircraft_info,
     get_all_aircraft,
+    history_path_for_slot,
     is_newer_version,
+    level_multiplier,
+    migrate_legacy_data_files,
     parse_version,
+    scaled_stat,
     session_path_for_slot,
 )
 from metalstorm.ui import DARK_QSS, MetalstormTrackerWindow
@@ -65,9 +70,40 @@ class TestMetalstormApp(unittest.TestCase):
         unknown = get_aircraft_info("family:future-x99")
         self.assertEqual(unknown.name, "FUTURE X99")
 
-    def test_default_session_path_points_to_project_root(self) -> None:
+        # Verify Metalstorm Level 1 -> Level 20 scaling (1.0x -> 2.0x)
+        self.assertAlmostEqual(level_multiplier(1), 1.0)
+        self.assertAlmostEqual(level_multiplier(20), 2.0)
+        self.assertEqual(scaled_stat(100, 1), 100)
+        self.assertEqual(scaled_stat(100, 20), 200)
+        self.assertEqual(scaled_stat(135, 20), 270)
+
+    def test_default_session_path_points_to_data_dir(self) -> None:
         project_root = Path(__file__).resolve().parents[1]
-        self.assertEqual(DEFAULT_SESSION_PATH, project_root / "session.json")
+        self.assertEqual(DEFAULT_SESSION_PATH, project_root / "data" / "session.json")
+
+    def test_legacy_data_migration_into_data_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir = root / "data"
+            # Simulate an older version with JSON files sitting in the root folder
+            (root / "session.json").write_text('{"email": "main@test.com"}', encoding="utf-8")
+            (root / "session_1.json").write_text('{"email": "alt@test.com"}', encoding="utf-8")
+            (root / "history.json").write_text('{"snapshots": []}', encoding="utf-8")
+            (root / "active_session.json").write_text('{"active_slot": 1}', encoding="utf-8")
+            # Unrelated JSON file should NOT be moved
+            (root / "other.json").write_text('{"keep": true}', encoding="utf-8")
+
+            moved = migrate_legacy_data_files(root, data_dir)
+            self.assertEqual(
+                set(moved),
+                {"session.json", "session_1.json", "history.json", "active_session.json"},
+            )
+            self.assertTrue((data_dir / "session.json").exists())
+            self.assertTrue((data_dir / "session_1.json").exists())
+            self.assertTrue((data_dir / "history.json").exists())
+            self.assertTrue((data_dir / "active_session.json").exists())
+            self.assertFalse((root / "session.json").exists())
+            self.assertTrue((root / "other.json").exists())
 
     def test_token_lifecycle_parsing_and_career_cards(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -178,14 +214,36 @@ class TestMetalstormApp(unittest.TestCase):
             self.assertEqual(pt_dict["PVP Score"], "42,000")
             self.assertEqual(as_dict["PVP Score"], "31,000")
 
-            # Render into full window to exercise Fleet, Catalog, Career Cards, and Inspector
+            # Render into full window to exercise Fleet (List & Cards), Catalog, Career Cards, Analytics, Compare
             win = MetalstormTrackerWindow(client=reloaded)
             win.accounts = {"acc-123": parsed}
             win.client.selected_account_id = "acc-123"
+            self.assertTrue(win.history_store.record(parsed))
+            # Recording identical stats again should deduplicate
+            self.assertFalse(win.history_store.record(parsed))
             win._render_current_account()
-            self.assertEqual(win.tabs.count(), 5)
+            self.assertEqual(win.tabs.count(), 7)
+            win.fleet_view.set_view_mode("list")
+            win.catalog_view.set_view_mode("list")
+            self.assertEqual(win.settings.get("fleet_view_mode"), "list")
+            self.assertEqual(win.settings.get("catalog_view_mode"), "list")
+            win.fleet_view.set_view_mode("cards")
+            win.catalog_view.set_view_mode("cards")
+            self.assertEqual(win.settings.get("fleet_view_mode"), "cards")
+            self.assertEqual(win.settings.get("catalog_view_mode"), "cards")
+            win.compare_view._swap()
+            self.assertEqual(win.settings.get("compare_plane_a"), "family:su57")
+            self.assertEqual(win.settings.get("compare_plane_b"), "family:f22a")
+            win.compare_view.col_a.set_level(20)
+            win.compare_view.col_b.set_level(12)
+            self.assertEqual(win.settings.get("compare_level_a"), 20)
+            self.assertEqual(win.settings.get("compare_level_b"), 12)
             win.fleet_view.inspector._art.repaint()
             win.catalog_view.inspector._art.repaint()
+            win.analytics_view.chart.repaint()
+            win.compare_view.col_a.repaint()
+            win.compare_view.col_b.repaint()
+            win.compare_view.radar_chart.repaint()
             win.close()
 
     def test_otp_dialog_and_animations(self) -> None:

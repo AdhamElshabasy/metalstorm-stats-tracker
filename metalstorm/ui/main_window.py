@@ -30,12 +30,20 @@ from PyQt6.QtWidgets import (
 from metalstorm import __version__
 from metalstorm.core.catalog import AIRCRAFT_CATALOG
 from metalstorm.core.client import MetalstormClient
+from metalstorm.core.history import HistoryStore, history_path_for_slot
 from metalstorm.core.models import AccountStats, AuthRequiredError
 from metalstorm.core.session import SessionManager
+from metalstorm.core.settings import SettingsStore
 from metalstorm.core.updater import ReleaseInfo, check_for_update
 from metalstorm.ui.dialogs.otp_login import OtpLoginDialog
 from metalstorm.ui.dialogs.update_dialog import UpdateDialog
-from metalstorm.ui.views import CareerCardsView, FleetView, FullCatalogView
+from metalstorm.ui.views import (
+    AnalyticsView,
+    CareerCardsView,
+    CompareView,
+    FleetView,
+    FullCatalogView,
+)
 from metalstorm.ui.widgets.animations import RadarWidget, ScanProgressBar
 from metalstorm.ui.widgets.cards import KpiCard
 from metalstorm.ui.widgets.table_items import SortableItem
@@ -62,6 +70,11 @@ class MetalstormTrackerWindow(QMainWindow):
         else:
             self.active_slot = self.session_manager.get_active_slot()
             self.client = MetalstormClient(session_path=self.session_manager.path_for_slot(self.active_slot))
+
+        self.history_store = HistoryStore(
+            history_path_for_slot(self.active_slot, self.session_manager.base_dir)
+        )
+        self.settings = SettingsStore(base_dir=self.session_manager.base_dir)
 
         self.accounts: Dict[str, AccountStats] = {}
         self.baselines: Dict[str, Dict[str, int]] = {}
@@ -202,13 +215,31 @@ class MetalstormTrackerWindow(QMainWindow):
         self.tabs = QTabWidget()
         c_layout.addWidget(self.tabs, stretch=1)
 
-        self.fleet_view = FleetView(on_reset_baseline=self._reset_session_baseline)
-        self.catalog_view = FullCatalogView()
+        self.fleet_view = FleetView(
+            on_reset_baseline=self._reset_session_baseline,
+            initial_view_mode=str(self.settings.get("fleet_view_mode", "cards")),
+            on_view_mode_changed=lambda mode: self.settings.set("fleet_view_mode", mode),
+        )
+        self.catalog_view = FullCatalogView(
+            initial_view_mode=str(self.settings.get("catalog_view_mode", "cards")),
+            on_view_mode_changed=lambda mode: self.settings.set("catalog_view_mode", mode),
+        )
         self.career_cards_view = CareerCardsView()
+        self.analytics_view = AnalyticsView()
+        self.compare_view = CompareView(
+            initial_plane_a=self.settings.get("compare_plane_a"),
+            initial_plane_b=self.settings.get("compare_plane_b"),
+            initial_level_a=int(self.settings.get("compare_level_a", 1)),
+            initial_level_b=int(self.settings.get("compare_level_b", 1)),
+            on_selection_changed=self._save_compare_selection,
+            on_levels_changed=self._save_compare_levels,
+        )
 
         self.tabs.addTab(self.fleet_view, "Your Fleet")
         self.tabs.addTab(self.catalog_view, f"All Aircraft ({len(AIRCRAFT_CATALOG)})")
         self.tabs.addTab(self.career_cards_view, "Career Cards")
+        self.tabs.addTab(self.analytics_view, "History & Analytics")
+        self.tabs.addTab(self.compare_view, "Compare")
         self.tabs.addTab(self._build_career_table_tab(), "All Stats (Table)")
         self.tabs.addTab(self._build_raw_tab(), "Raw JSON")
 
@@ -365,6 +396,7 @@ class MetalstormTrackerWindow(QMainWindow):
         self._update_session_pill()
 
         for acc_id, acc in accounts.items():
+            self.history_store.record(acc)
             bkey = f"{self.active_slot}:{acc_id}"
             if bkey not in self.baselines:
                 self.baselines[bkey] = {
@@ -468,6 +500,10 @@ class MetalstormTrackerWindow(QMainWindow):
         self.active_slot = int(slot)
         self.session_manager.set_active_slot(self.active_slot)
         self.client.switch_session(self.session_manager.path_for_slot(self.active_slot))
+        self.history_store = HistoryStore(
+            history_path_for_slot(self.active_slot, self.session_manager.base_dir)
+        )
+        self.settings = SettingsStore(base_dir=self.session_manager.base_dir)
         self.accounts.clear()
         self._clear_displayed_data()
         self._refresh_profile_combo()
@@ -503,6 +539,9 @@ class MetalstormTrackerWindow(QMainWindow):
             self.active_slot = new_slot
             self.session_manager.set_active_slot(new_slot)
             self.client.switch_session(new_path)
+            self.history_store = HistoryStore(
+                history_path_for_slot(new_slot, self.session_manager.base_dir)
+            )
             self.accounts.clear()
             self._clear_displayed_data()
             self._refresh_profile_combo()
@@ -523,6 +562,8 @@ class MetalstormTrackerWindow(QMainWindow):
         self.fleet_view.set_account(None)
         self.catalog_view.set_account(None)
         self.career_cards_view.set_account(None)
+        self.analytics_view.set_data(self.history_store, None)
+        self.compare_view.set_account(None)
         self.career_table.setRowCount(0)
         self.raw_text.clear()
         for card in (
@@ -646,6 +687,8 @@ class MetalstormTrackerWindow(QMainWindow):
         self.fleet_view.set_account(acc)
         self.catalog_view.set_account(acc)
         self.career_cards_view.set_account(acc)
+        self.analytics_view.set_data(self.history_store, acc)
+        self.compare_view.set_account(acc)
         self._render_career_table()
         self.raw_text.setPlainText(json.dumps(acc.raw_account_data, indent=2, default=str))
 
@@ -668,6 +711,14 @@ class MetalstormTrackerWindow(QMainWindow):
             val_str = f"{v:,}" if isinstance(v, int) and not isinstance(v, bool) else str(v)
             self.career_table.setItem(r, 1, SortableItem(val_str, val_str.lower()))
         self.career_table.setSortingEnabled(True)
+
+    def _save_compare_selection(self, fid_a: str, fid_b: str) -> None:
+        self.settings.set("compare_plane_a", fid_a)
+        self.settings.set("compare_plane_b", fid_b)
+
+    def _save_compare_levels(self, lvl_a: int, lvl_b: int) -> None:
+        self.settings.set("compare_level_a", int(lvl_a))
+        self.settings.set("compare_level_b", int(lvl_b))
 
     def _copy_raw_json(self) -> None:
         QApplication.clipboard().setText(self.raw_text.toPlainText())

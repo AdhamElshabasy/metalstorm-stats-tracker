@@ -4,6 +4,8 @@ from metalstorm.ui.widgets.aircraft_art import AircraftArtFrame, AircraftThumbna
 from metalstorm.ui.widgets.aircraft_inspector import AircraftInspectorPanel
 from metalstorm.ui.widgets.animations import RadarWidget, ScanProgressBar
 from metalstorm.ui.widgets.cards import HighlightCard, KpiCard
+from metalstorm.ui.widgets.charts import RadarCompareChart, TrendChartWidget
+from metalstorm.ui.widgets.hud_icons import HudCornerFrame, HudIcon, icon_kind_for_section, icon_kind_for_stat
 from metalstorm.ui.widgets.table_items import SortableItem
 
 __all__ = [
@@ -12,8 +14,14 @@ __all__ = [
     "AircraftThumbnail",
     "FormPipsWidget",
     "HighlightCard",
+    "HudCornerFrame",
+    "HudIcon",
     "KpiCard",
+    "RadarCompareChart",
     "RadarWidget",
     "ScanProgressBar",
     "SortableItem",
+    "TrendChartWidget",
+    "icon_kind_for_section",
+    "icon_kind_for_stat",
 ]

@@ -245,3 +245,14 @@ def get_aircraft_info(family_id: str) -> AircraftInfo:
 def get_all_aircraft() -> List[AircraftInfo]:
     """Return the full aircraft catalog sorted by Hangar Level then name."""
     return sorted(AIRCRAFT_CATALOG.values(), key=lambda a: (a.hangar_level, a.full_name.lower()))
+
+
+def level_multiplier(level: int) -> float:
+    """Metalstorm linear upgrade multiplier from Level 1 (1.0x) to Level 20 (2.0x)."""
+    clamped = max(1, min(20, int(level)))
+    return 1.0 + (clamped - 1) / 19.0
+
+
+def scaled_stat(base_value: float, level: int) -> int:
+    """Scale a Level-1 base stat (HP or weapon damage) to the given upgrade level (1..20)."""
+    return int(round(float(base_value) * level_multiplier(level)))

@@ -1,4 +1,4 @@
-"""Visual Fleet tab with clickable high-res aircraft cards and live Aircraft Inspector."""
+"""Visual Fleet tab with List/Card Grid view toggle, inline win-rate bars, and live Inspector."""
 
 from __future__ import annotations
 
@@ -8,9 +8,11 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QSplitter,
@@ -21,9 +23,33 @@ from PyQt6.QtWidgets import (
 from metalstorm.core.models import AccountStats, AircraftStat
 from metalstorm.ui.widgets.aircraft_art import AircraftThumbnail, FormPipsWidget
 from metalstorm.ui.widgets.aircraft_inspector import AircraftInspectorPanel
+from metalstorm.ui.widgets.hud_icons import HudCornerFrame
 
 
-class _FleetAircraftCard(QFrame):
+def _peak_delta_label(plane: AircraftStat) -> tuple[str, str]:
+    diff = plane.highest_trophy_count - plane.trophy_count
+    if diff <= 0:
+        return ("MAX PEAK", "#22c55e")
+    return (f"▼ {diff:,}", "#94a3b8")
+
+
+def _mini_wr_bar(win_rate: float) -> QProgressBar:
+    bar = QProgressBar()
+    bar.setRange(0, 100)
+    bar.setValue(int(round(win_rate)))
+    bar.setTextVisible(False)
+    bar.setFixedHeight(4)
+    color = "#22c55e" if win_rate >= 50 else ("#f59e0b" if win_rate > 0 else "#ef4444")
+    bar.setStyleSheet(
+        f"QProgressBar {{ background-color: #132230; border: none; border-radius: 2px; }}"
+        f"QProgressBar::chunk {{ background-color: {color}; border-radius: 2px; }}"
+    )
+    return bar
+
+
+class _FleetListRow(QFrame):
+    """Compact horizontal tactical row (List View)."""
+
     clicked = pyqtSignal(str)
 
     def __init__(
@@ -39,52 +65,92 @@ class _FleetAircraftCard(QFrame):
         self.set_selected(selected)
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
+        layout.setContentsMargins(12, 9, 14, 9)
         layout.setSpacing(12)
 
-        thumb = AircraftThumbnail(plane.info.image_path, plane.info.name, width=88, height=50)
-        layout.addWidget(thumb)
+        layout.addWidget(AircraftThumbnail(plane.info.image_path, plane.info.name, width=74, height=44))
 
-        mid = QVBoxLayout()
-        mid.setSpacing(4)
-
-        title_row = QHBoxLayout()
-        title_row.setSpacing(6)
+        # Name + Class
+        name_col = QVBoxLayout()
+        name_col.setSpacing(2)
+        top = QHBoxLayout()
+        top.setSpacing(6)
         name_lbl = QLabel(plane.info.full_name)
-        name_lbl.setStyleSheet("font-size: 15.5px; font-weight: 700; color: #f4f8fc;")
-        title_row.addWidget(name_lbl)
-
+        name_lbl.setStyleSheet("font-size: 14.5px; font-weight: 700; color: #f4f8fc;")
+        top.addWidget(name_lbl)
         if is_equipped:
             eq = QLabel("ACTIVE")
             eq.setObjectName("ChipAccent")
-            title_row.addWidget(eq)
-        title_row.addStretch()
-        mid.addLayout(title_row)
+            top.addWidget(eq)
+        top.addStretch()
+        name_col.addLayout(top)
 
-        sub_lbl = QLabel(f"{plane.info.role}  •  Lv.{plane.plane_level}  •  {plane.matches_played:,} matches")
-        sub_lbl.setStyleSheet("font-family: 'Segoe UI', Arial, sans-serif; font-size: 12.5px; color: #b6c8db;")
-        mid.addWidget(sub_lbl)
+        cls_lbl = QLabel(f"CLASS: {plane.info.role.upper()}")
+        cls_lbl.setStyleSheet("font-size: 11px; font-weight: 600; color: #7fa2b8; letter-spacing: 0.6px;")
+        name_col.addWidget(cls_lbl)
 
-        pips = FormPipsWidget(plane.recent_games_won)
-        mid.addWidget(pips)
+        name_col.addWidget(FormPipsWidget(plane.recent_games_won))
+        layout.addLayout(name_col, stretch=3)
 
-        layout.addLayout(mid, stretch=1)
+        # Trophies + peak delta
+        tr_col = QVBoxLayout()
+        tr_col.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        tr_col.setSpacing(1)
+        tr_val = QLabel(f"{plane.trophy_count:,}")
+        tr_val.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        tr_val.setStyleSheet("font-size: 15px; font-weight: 700; color: #f5c542;")
+        tr_col.addWidget(tr_val)
+        delta_txt, delta_col = _peak_delta_label(plane)
+        tr_sub = QLabel(delta_txt)
+        tr_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        tr_sub.setStyleSheet(f"font-size: 10px; font-weight: 700; color: {delta_col};")
+        tr_col.addWidget(tr_sub)
+        layout.addLayout(tr_col, stretch=1)
 
-        right = QVBoxLayout()
-        right.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        right.setSpacing(5)
+        # Matches
+        m_col = QVBoxLayout()
+        m_col.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        m_lbl = QLabel(f"{plane.matches_played:,}")
+        m_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        m_lbl.setStyleSheet("font-size: 14px; font-weight: 700; color: #e2ecf7;")
+        m_sub = QLabel("MATCHES")
+        m_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        m_sub.setStyleSheet("font-size: 9.5px; color: #70889e; font-weight: 700;")
+        m_col.addWidget(m_lbl)
+        m_col.addWidget(m_sub)
+        layout.addLayout(m_col, stretch=1)
 
-        trophy_chip = QLabel(f"★ {plane.trophy_count:,}")
-        trophy_chip.setObjectName("ChipGold")
-        trophy_chip.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        right.addWidget(trophy_chip)
+        # Win Rate + inline emerald bar
+        wr_col = QVBoxLayout()
+        wr_col.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        wr_col.setSpacing(4)
+        wr_lbl = QLabel(f"{plane.win_rate_pct:.0f}%")
+        wr_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        wr_color = "#22c55e" if plane.win_rate_pct >= 50 else "#f4f8fc"
+        wr_lbl.setStyleSheet(f"font-size: 13.5px; font-weight: 700; color: {wr_color};")
+        wr_col.addWidget(wr_lbl)
+        wr_col.addWidget(_mini_wr_bar(plane.win_rate_pct))
+        layout.addLayout(wr_col, stretch=1)
 
-        wr_chip = QLabel(f"{plane.win_rate_pct:.0f}% WR")
-        wr_chip.setObjectName("ChipAccent" if plane.win_rate_pct >= 55 else "Chip")
-        wr_chip.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        right.addWidget(wr_chip)
+        # MVPs (magenta)
+        mvp_col = QVBoxLayout()
+        mvp_col.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mvp_lbl = QLabel(f"{plane.mvps:,}")
+        mvp_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mvp_lbl.setStyleSheet("font-size: 14px; font-weight: 700; color: #f43f8e;")
+        mvp_sub = QLabel("MVPS")
+        mvp_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mvp_sub.setStyleSheet("font-size: 9.5px; color: #70889e; font-weight: 700;")
+        mvp_col.addWidget(mvp_lbl)
+        mvp_col.addWidget(mvp_sub)
+        layout.addLayout(mvp_col, stretch=1)
 
-        layout.addLayout(right)
+        # Level badge
+        lvl = QLabel(f"L{plane.plane_level}")
+        lvl.setObjectName("ChipAccent")
+        lvl.setFixedWidth(44)
+        lvl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(lvl)
 
     def set_selected(self, selected: bool) -> None:
         self.setObjectName("AircraftCardSelected" if selected else "AircraftCard")
@@ -96,52 +162,192 @@ class _FleetAircraftCard(QFrame):
         super().mousePressEvent(event)
 
 
-class FleetView(QWidget):
-    """Split view: Pilot's owned aircraft cards on left, High-Res Aircraft Inspector on right."""
+class _FleetGridCard(HudCornerFrame):
+    """Cyber-HUD grid card with corner brackets and 4-box telemetry strip (Card View)."""
 
-    def __init__(self, on_reset_baseline: Callable[[], None], parent: Optional[QWidget] = None) -> None:
+    clicked = pyqtSignal(str)
+
+    def __init__(
+        self,
+        plane: AircraftStat,
+        is_equipped: bool = False,
+        selected: bool = False,
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        super().__init__(accent="#22d3ee" if selected else "#1d4e63", parent=parent)
+        self.family_id = plane.family_id
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.set_selected(selected)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(14, 12, 14, 12)
+        root.setSpacing(10)
+
+        # Top row: thumb + name/level/role + trophies
+        top = QHBoxLayout()
+        top.setSpacing(10)
+        top.addWidget(AircraftThumbnail(plane.info.image_path, plane.info.name, width=76, height=46))
+
+        mid = QVBoxLayout()
+        mid.setSpacing(3)
+        name_lbl = QLabel(plane.info.full_name)
+        name_lbl.setStyleSheet("font-size: 14.5px; font-weight: 700; color: #f4f8fc;")
+        mid.addWidget(name_lbl)
+
+        meta_row = QHBoxLayout()
+        meta_row.setSpacing(6)
+        lvl_chip = QLabel(f"LVL {plane.plane_level}")
+        lvl_chip.setObjectName("ChipAccent")
+        meta_row.addWidget(lvl_chip)
+        role_lbl = QLabel(plane.info.role.upper())
+        role_lbl.setStyleSheet("font-size: 10.5px; font-weight: 600; color: #8aa4ba;")
+        meta_row.addWidget(role_lbl)
+        if is_equipped:
+            eq = QLabel("ACTIVE")
+            eq.setObjectName("ChipOwned")
+            meta_row.addWidget(eq)
+        meta_row.addStretch()
+        mid.addLayout(meta_row)
+        top.addLayout(mid, stretch=1)
+
+        tr_col = QVBoxLayout()
+        tr_col.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        tr_col.setSpacing(1)
+        tr_val = QLabel(f"{plane.trophy_count:,}")
+        tr_val.setAlignment(Qt.AlignmentFlag.AlignRight)
+        tr_val.setStyleSheet("font-size: 17px; font-weight: 700; color: #f5c542;")
+        tr_col.addWidget(tr_val)
+        delta_txt, delta_col = _peak_delta_label(plane)
+        tr_sub = QLabel(delta_txt)
+        tr_sub.setAlignment(Qt.AlignmentFlag.AlignRight)
+        tr_sub.setStyleSheet(f"font-size: 10px; font-weight: 700; color: {delta_col};")
+        tr_col.addWidget(tr_sub)
+        top.addLayout(tr_col)
+        root.addLayout(top)
+
+        # Recent 20-match win/loss form pips
+        root.addWidget(FormPipsWidget(plane.recent_games_won))
+
+        # Bottom 4-box telemetry strip
+        strip = QHBoxLayout()
+        strip.setSpacing(6)
+        strip.addWidget(self._stat_box("MATCHES", f"{plane.matches_played:,}", "#f4f8fc"))
+        strip.addWidget(
+            self._stat_box(
+                "WIN RATE",
+                f"{plane.win_rate_pct:.0f}%",
+                "#22c55e" if plane.win_rate_pct >= 50 else "#f4f8fc",
+                bar_val=plane.win_rate_pct,
+            )
+        )
+        strip.addWidget(self._stat_box("PEAK", f"{plane.highest_trophy_count:,}", "#38e8ff"))
+        strip.addWidget(self._stat_box("MVPS", f"{plane.mvps:,}", "#f43f8e"))
+        root.addLayout(strip)
+
+    @staticmethod
+    def _stat_box(label: str, value: str, color: str, bar_val: Optional[float] = None) -> QFrame:
+        box = QFrame()
+        box.setObjectName("SpecCell")
+        lay = QVBoxLayout(box)
+        lay.setContentsMargins(8, 6, 8, 6)
+        lay.setSpacing(2)
+        l = QLabel(label)
+        l.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        l.setStyleSheet("font-size: 9.5px; font-weight: 700; color: #7e97ad; letter-spacing: 0.7px;")
+        v = QLabel(value)
+        v.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.setStyleSheet(f"font-size: 14px; font-weight: 700; color: {color};")
+        lay.addWidget(l)
+        lay.addWidget(v)
+        if bar_val is not None:
+            lay.addWidget(_mini_wr_bar(bar_val))
+        return box
+
+    def set_selected(self, selected: bool) -> None:
+        self.set_accent("#22d3ee" if selected else "#1d4e63")
+        self.setObjectName("AircraftCardSelected" if selected else "AircraftCard")
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def mousePressEvent(self, event) -> None:
+        self.clicked.emit(self.family_id)
+        super().mousePressEvent(event)
+
+
+class FleetView(QWidget):
+    """Split view: Pilot's fleet (List or Card Grid toggle) on left, High-Res Inspector on right."""
+
+    def __init__(
+        self,
+        on_reset_baseline: Callable[[], None],
+        initial_view_mode: str = "cards",
+        on_view_mode_changed: Optional[Callable[[str], None]] = None,
+        parent: Optional[QWidget] = None,
+    ) -> None:
         super().__init__(parent)
         self._account: Optional[AccountStats] = None
         self._selected_family: Optional[str] = None
-        self._cards: List[_FleetAircraftCard] = []
+        self._view_mode: str = initial_view_mode if initial_view_mode in ("list", "cards") else "cards"
+        self._on_view_mode_changed = on_view_mode_changed
+        self._items: List[QWidget] = []
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)
         root.setSpacing(10)
 
-        # Filter bar
+        # Header + Filter bar
         bar = QHBoxLayout()
         bar.setSpacing(8)
+
+        self.db_title = QLabel(">_ AIRCRAFT DATABASE // 0 AIRCRAFT")
+        self.db_title.setObjectName("SectionHeader")
+        bar.addWidget(self.db_title)
+        bar.addStretch()
+
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Filter your fleet by name, role, or mod...")
-        self.search_input.textChanged.connect(self._render_cards)
-        bar.addWidget(self.search_input, stretch=2)
+        self.search_input.setPlaceholderText("Filter fleet by name, role, or mod...")
+        self.search_input.setMinimumWidth(210)
+        self.search_input.textChanged.connect(self._render_items)
+        bar.addWidget(self.search_input)
 
         self.role_filter = QComboBox()
         self.role_filter.addItems(
             ["All Roles", "Light Fighter", "Medium Fighter", "Heavy Fighter", "Interceptor", "Attack"]
         )
-        self.role_filter.currentTextChanged.connect(self._render_cards)
+        self.role_filter.currentTextChanged.connect(self._render_items)
         bar.addWidget(self.role_filter)
 
         self.sort_combo = QComboBox()
-        self.sort_combo.addItems(["Trophies", "Matches", "Win Rate", "Level", "Name"])
-        self.sort_combo.currentTextChanged.connect(self._render_cards)
+        self.sort_combo.addItems(["Trophies", "Matches", "Win Rate", "MVPs", "Level", "Name"])
+        self.sort_combo.currentTextChanged.connect(self._render_items)
         bar.addWidget(self.sort_combo)
 
-        reset_btn = QPushButton("Reset Session Delta")
+        # List / Cards view toggle buttons
+        self.list_mode_btn = QPushButton("☰ List")
+        self.list_mode_btn.setCheckable(True)
+        self.list_mode_btn.clicked.connect(lambda: self.set_view_mode("list"))
+        bar.addWidget(self.list_mode_btn)
+
+        self.cards_mode_btn = QPushButton("⊞ Cards")
+        self.cards_mode_btn.setCheckable(True)
+        self.cards_mode_btn.clicked.connect(lambda: self.set_view_mode("cards"))
+        bar.addWidget(self.cards_mode_btn)
+
+        reset_btn = QPushButton("Reset Delta")
         reset_btn.clicked.connect(on_reset_baseline)
         bar.addWidget(reset_btn)
         root.addLayout(bar)
 
-        # Splitter: Cards list + Inspector
+        self._sync_toggle_buttons()
+
+        # Splitter: Fleet list/grid + Inspector
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.setChildrenCollapsible(False)
         splitter.setHandleWidth(6)
 
         left_scroll = QScrollArea()
         left_scroll.setWidgetResizable(True)
-        left_scroll.setMinimumWidth(520)
+        left_scroll.setMinimumWidth(560)
         left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._list_host = QWidget()
         self._list_layout = QVBoxLayout(self._list_host)
@@ -156,29 +362,50 @@ class FleetView(QWidget):
         splitter.addWidget(self.inspector)
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 2)
-        splitter.setSizes([740, 480])
+        splitter.setSizes([780, 460])
         root.addWidget(splitter, stretch=1)
+
+    def set_view_mode(self, mode: str) -> None:
+        if mode not in ("list", "cards"):
+            return
+        self._view_mode = mode
+        self._sync_toggle_buttons()
+        if self._on_view_mode_changed:
+            self._on_view_mode_changed(mode)
+        self._render_items()
+
+    def _sync_toggle_buttons(self) -> None:
+        is_list = self._view_mode == "list"
+        self.list_mode_btn.setChecked(is_list)
+        self.cards_mode_btn.setChecked(not is_list)
+        self.list_mode_btn.setObjectName("PrimaryButton" if is_list else "")
+        self.cards_mode_btn.setObjectName("PrimaryButton" if not is_list else "")
+        for btn in (self.list_mode_btn, self.cards_mode_btn):
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
 
     def set_account(self, account: Optional[AccountStats]) -> None:
         self._account = account
+        count = len(account.aircraft) if account else 0
+        self.db_title.setText(f">_ AIRCRAFT DATABASE // {count} AIRCRAFT")
         if account and account.aircraft:
             if not self._selected_family or self._selected_family not in account.owned_by_family:
                 self._selected_family = account.aircraft[0].family_id
         else:
             self._selected_family = None
-        self._render_cards()
+        self._render_items()
 
-    def _render_cards(self) -> None:
+    def _render_items(self) -> None:
         while self._list_layout.count():
             item = self._list_layout.takeAt(0)
             w = item.widget()
             if w is not None:
                 w.deleteLater()
-        self._cards.clear()
+        self._items.clear()
 
         if not self._account or not self._account.aircraft:
             empty = QLabel("Sign in and refresh to view your fleet.")
-            empty.setStyleSheet("color: #6d7f95; padding: 20px;")
+            empty.setStyleSheet("color: #7f99b0; padding: 20px;")
             self._list_layout.addWidget(empty)
             self._list_layout.addStretch()
             return
@@ -201,6 +428,8 @@ class FleetView(QWidget):
             planes.sort(key=lambda a: a.matches_played, reverse=True)
         elif sort_by == "Win Rate":
             planes.sort(key=lambda a: a.win_rate_pct, reverse=True)
+        elif sort_by == "MVPs":
+            planes.sort(key=lambda a: a.mvps, reverse=True)
         elif sort_by == "Level":
             planes.sort(key=lambda a: a.plane_level, reverse=True)
         elif sort_by == "Name":
@@ -210,7 +439,7 @@ class FleetView(QWidget):
 
         if not planes:
             lbl = QLabel("No aircraft match your filter.")
-            lbl.setStyleSheet("color: #6d7f95; padding: 16px;")
+            lbl.setStyleSheet("color: #7f99b0; padding: 16px;")
             self._list_layout.addWidget(lbl)
             self._list_layout.addStretch()
             return
@@ -218,23 +447,41 @@ class FleetView(QWidget):
         if self._selected_family not in {p.family_id for p in planes}:
             self._selected_family = planes[0].family_id
 
-        for plane in planes:
-            card = _FleetAircraftCard(
-                plane,
-                is_equipped=(plane.family_id == self._account.equipped_family_id),
-                selected=(plane.family_id == self._selected_family),
-            )
-            card.clicked.connect(self._on_select)
-            self._list_layout.addWidget(card)
-            self._cards.append(card)
-        self._list_layout.addStretch()
+        if self._view_mode == "list":
+            for plane in planes:
+                row = _FleetListRow(
+                    plane,
+                    is_equipped=(plane.family_id == self._account.equipped_family_id),
+                    selected=(plane.family_id == self._selected_family),
+                )
+                row.clicked.connect(self._on_select)
+                self._list_layout.addWidget(row)
+                self._items.append(row)
+        else:
+            grid_host = QWidget()
+            grid = QGridLayout(grid_host)
+            grid.setContentsMargins(0, 0, 0, 0)
+            grid.setSpacing(10)
+            cols = 2
+            for idx, plane in enumerate(planes):
+                card = _FleetGridCard(
+                    plane,
+                    is_equipped=(plane.family_id == self._account.equipped_family_id),
+                    selected=(plane.family_id == self._selected_family),
+                )
+                card.clicked.connect(self._on_select)
+                grid.addWidget(card, idx // cols, idx % cols)
+                self._items.append(card)
+            self._list_layout.addWidget(grid_host)
 
+        self._list_layout.addStretch()
         self._sync_inspector()
 
     def _on_select(self, family_id: str) -> None:
         self._selected_family = family_id
-        for card in self._cards:
-            card.set_selected(card.family_id == family_id)
+        for widget in self._items:
+            if hasattr(widget, "set_selected") and hasattr(widget, "family_id"):
+                widget.set_selected(widget.family_id == family_id)  # type: ignore[attr-defined]
         self._sync_inspector()
 
     def _sync_inspector(self) -> None:

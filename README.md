@@ -39,3 +39,11 @@ python main.py
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+## Building the Standalone Windows `.exe`
+
+```powershell
+.\build_exe.ps1
+```
+
+This builds `dist\MetalstormLiveTracker.exe` — a single standalone Windows executable with all 45 high-resolution aircraft renders, specs, icon, and PyQt6 bundled inside (no Python installation required on the target PC). Your login session is persisted automatically next to the `.exe` (or in `%LOCALAPPDATA%\MetalstormLiveTracker\session.json` if the `.exe` is in a read-only folder).

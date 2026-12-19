@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 ASSET_BASE_URL = "https://starform-playmetalstorm-assets.s3.us-west-2.amazonaws.com/"
-ASSETS_DIR = Path(__file__).resolve().parents[1] / "assets"
+
+
+def _resolve_assets_dir() -> Path:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS) / "metalstorm" / "assets"  # type: ignore[attr-defined]
+    return Path(__file__).resolve().parents[1] / "assets"
+
+
+ASSETS_DIR = _resolve_assets_dir()
 PLANES_IMG_DIR = ASSETS_DIR / "planes"
 SPECS_JSON_PATH = ASSETS_DIR / "aircraft_specs.json"
 

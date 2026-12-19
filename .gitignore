@@ -9,3 +9,7 @@ metalstorm-dashboard_reference.html
 # Virtual environments
 .venv/
 venv/
+
+# PyInstaller build artifacts
+build/
+dist/

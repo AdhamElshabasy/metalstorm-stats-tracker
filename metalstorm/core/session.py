@@ -3,15 +3,37 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import string
+import sys
 import time
 from pathlib import Path
 from typing import Optional
 
-# Keep session.json at the project root so existing sessions persist seamlessly
+# Keep session.json at the project root when running from source,
+# or next to the .exe (with %LOCALAPPDATA% fallback) when bundled as a Windows .exe.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SESSION_PATH = PROJECT_ROOT / "session.json"
+
+
+def _resolve_default_session_path() -> Path:
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidate = exe_dir / "session.json"
+        try:
+            # Verify the exe directory is writable; otherwise fall back to AppData
+            test_file = exe_dir / ".ms_write_test"
+            test_file.write_text("", encoding="utf-8")
+            test_file.unlink(missing_ok=True)
+            return candidate
+        except OSError:
+            local_app = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "MetalstormLiveTracker"
+            local_app.mkdir(parents=True, exist_ok=True)
+            return local_app / "session.json"
+    return PROJECT_ROOT / "session.json"
+
+
+DEFAULT_SESSION_PATH = _resolve_default_session_path()
 
 
 def now_ms() -> int:

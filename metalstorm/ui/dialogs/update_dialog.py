@@ -1,4 +1,4 @@
-"""Update Available pop-up dialog with streaming download progress bar."""
+"""Update Available pop-up dialog with rendered Markdown release notes and download progress."""
 
 from __future__ import annotations
 
@@ -6,16 +6,17 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QThread, QUrl, pyqtSignal
+from PyQt6.QtCore import QThread, QUrl, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
     QHBoxLayout,
     QLabel,
-    QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QSizePolicy,
+    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
@@ -72,7 +73,7 @@ class UpdateDialog(QDialog):
 
         self.setWindowTitle(f"Update Available — {release.tag_name}")
         self.setModal(True)
-        self.setMinimumSize(520, 380)
+        self.setMinimumSize(560, 470)
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -88,14 +89,15 @@ class UpdateDialog(QDialog):
         hdr.addWidget(self.radar)
 
         title_col = QVBoxLayout()
-        title_col.setSpacing(2)
+        title_col.setSpacing(3)
         eyebrow = QLabel("UPDATE AVAILABLE")
         eyebrow.setObjectName("Eyebrow")
         title_col.addWidget(eyebrow)
 
         title = QLabel(self.release.title)
-        title.setStyleSheet("font-size: 17px; font-weight: 700; color: #f4f8fc;")
+        title.setStyleSheet("font-size: 16.5px; font-weight: 700; color: #f4f8fc;")
         title.setWordWrap(True)
+        title.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         title_col.addWidget(title)
         hdr.addLayout(title_col, stretch=1)
         root.addLayout(hdr)
@@ -117,18 +119,18 @@ class UpdateDialog(QDialog):
         ver_row.addStretch()
         root.addLayout(ver_row)
 
-        # Release notes box
+        # Rendered Markdown release notes
         notes_lbl = QLabel("WHAT'S NEW")
         notes_lbl.setObjectName("KpiTitle")
         root.addWidget(notes_lbl)
 
-        self.notes_box = QPlainTextEdit()
-        self.notes_box.setReadOnly(True)
-        self.notes_box.setPlainText(
+        self.notes_box = QTextBrowser()
+        self.notes_box.setOpenExternalLinks(True)
+        self.notes_box.setMinimumHeight(150)
+        self.notes_box.setMarkdown(
             self.release.notes or "A new version of Metalstorm Live Hangar & Stats Tracker is available."
         )
-        self.notes_box.setMaximumHeight(140)
-        root.addWidget(self.notes_box)
+        root.addWidget(self.notes_box, stretch=1)
 
         # Save folder info
         self.dest_label = QLabel(f"Download location: {self.dest_dir}")
@@ -147,7 +149,9 @@ class UpdateDialog(QDialog):
 
         self.status_label = QLabel("")
         self.status_label.setWordWrap(True)
+        self.status_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.status_label.setStyleSheet("font-size: 12.5px; color: #9cd4e8;")
+        self.status_label.setVisible(False)
         root.addWidget(self.status_label)
 
         # Action buttons
@@ -181,21 +185,15 @@ class UpdateDialog(QDialog):
             self.download_btn.clicked.connect(self._open_release_page)
             btn_row.addWidget(self.download_btn)
 
-        # Post-download buttons (hidden until download succeeds)
-        self.exit_only_btn = QPushButton("Close Current App")
-        self.exit_only_btn.setAutoDefault(False)
-        self.exit_only_btn.setDefault(False)
-        self.exit_only_btn.setVisible(False)
-        self.exit_only_btn.clicked.connect(self._finish_exit_only)
-        btn_row.addWidget(self.exit_only_btn)
-
-        self.launch_and_exit_btn = QPushButton("Launch New Version & Close")
-        self.launch_and_exit_btn.setObjectName("PrimaryButton")
-        self.launch_and_exit_btn.setAutoDefault(False)
-        self.launch_and_exit_btn.setDefault(False)
-        self.launch_and_exit_btn.setVisible(False)
-        self.launch_and_exit_btn.clicked.connect(self._finish_launch_and_exit)
-        btn_row.addWidget(self.launch_and_exit_btn)
+        # Single post-download Continue button (hidden until download succeeds)
+        self.continue_btn = QPushButton("Continue")
+        self.continue_btn.setObjectName("PrimaryButton")
+        self.continue_btn.setMinimumWidth(130)
+        self.continue_btn.setAutoDefault(False)
+        self.continue_btn.setDefault(False)
+        self.continue_btn.setVisible(False)
+        self.continue_btn.clicked.connect(self._finish_continue)
+        btn_row.addWidget(self.continue_btn)
 
         root.addLayout(btn_row)
 
@@ -217,6 +215,7 @@ class UpdateDialog(QDialog):
         self.ignore_btn.setText("Cancel")
         self.progress_bar.setVisible(True)
         self.progress_bar.setValue(0)
+        self.status_label.setVisible(True)
         self.status_label.setStyleSheet("font-size: 12.5px; color: #6ee2ff;")
         self.status_label.setText(f"Downloading {self.release.tag_name}...")
 
@@ -245,38 +244,37 @@ class UpdateDialog(QDialog):
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(100)
 
-        self.status_label.setStyleSheet("font-size: 13px; font-weight: 600; color: #5eeaa0;")
+        self.status_label.setVisible(True)
+        self.status_label.setStyleSheet(
+            "font-size: 13px; font-weight: 600; color: #5eeaa0;"
+            "background-color: #091d14; border: 1px solid #1a5436; border-radius: 6px; padding: 10px 12px;"
+        )
         self.status_label.setText(
-            f"Download complete! Saved to:\n{saved_path}\n\n"
-            "Recommendation: You can safely delete the old version .exe or keep it if you like — "
-            "your saved login session (session.json) will carry over automatically.\n"
-            "This older version will now close."
+            f"Download complete! The new version has been saved in the same folder:\n{saved_path}\n\n"
+            "Click Continue to close this version and launch the new update."
         )
 
         self.ignore_btn.setVisible(False)
         self.download_btn.setVisible(False)
-        self.exit_only_btn.setVisible(True)
-        self.launch_and_exit_btn.setVisible(True)
+        self.continue_btn.setVisible(True)
+        self.adjustSize()
 
     def _on_download_failed(self, err: str) -> None:
         self.radar.set_mode("offline")
         self.download_btn.setEnabled(True)
         self.ignore_btn.setEnabled(True)
         self.ignore_btn.setText("Ignore")
+        self.status_label.setVisible(True)
         self.status_label.setStyleSheet("font-size: 12.5px; color: #f87171;")
         self.status_label.setText(f"Download failed: {err}")
 
-    def _finish_launch_and_exit(self) -> None:
+    def _finish_continue(self) -> None:
         if self.downloaded_path and self.downloaded_path.exists():
             try:
                 creationflags = getattr(subprocess, "DETACHED_PROCESS", 0)
                 subprocess.Popen([str(self.downloaded_path)], creationflags=creationflags)
             except Exception:
                 pass
-        self.accept()
-        QApplication.quit()
-
-    def _finish_exit_only(self) -> None:
         self.accept()
         QApplication.quit()
 

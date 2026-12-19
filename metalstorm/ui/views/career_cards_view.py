@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 
 from metalstorm.core.catalog import AircraftInfo, get_all_aircraft
 from metalstorm.core.models import AccountStats
+from metalstorm.core.settings import SettingsStore
 from metalstorm.ui.widgets.aircraft_art import AircraftThumbnail
 from metalstorm.ui.widgets.hud_icons import (
     HudCornerFrame,
@@ -85,10 +86,11 @@ class _UnlockPreviewCard(QFrame):
 class CareerCardsView(QWidget):
     """Card-based futuristic display of all career stats with vector logos and mode filter pills."""
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, settings: Optional[SettingsStore] = None, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._settings = settings
         self._account: Optional[AccountStats] = None
-        self._active_filter: str = "ALL"
+        self._active_filter: str = str(settings.get("career_active_filter", "ALL")) if settings else "ALL"
         self._filter_buttons: Dict[str, QPushButton] = {}
 
         root = QVBoxLayout(self)
@@ -125,7 +127,12 @@ class CareerCardsView(QWidget):
 
     def set_account(self, account: Optional[AccountStats]) -> None:
         self._account = account
-        self._active_filter = "ALL"
+        saved_filter = str(self._settings.get("career_active_filter", "ALL")) if self._settings else "ALL"
+        if account is not None:
+            valid = {"ALL"} | set(account.grouped_career_cards().keys())
+            self._active_filter = saved_filter if saved_filter in valid else "ALL"
+        else:
+            self._active_filter = "ALL"
         self._rebuild_filter_pills()
         self._render_sections()
 
@@ -177,6 +184,8 @@ class CareerCardsView(QWidget):
 
     def _select_filter(self, key: str) -> None:
         self._active_filter = key
+        if self._settings:
+            self._settings.set("career_active_filter", key)
         self._sync_filter_styles()
         self._render_sections()
 

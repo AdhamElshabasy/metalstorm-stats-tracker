@@ -24,6 +24,7 @@ from metalstorm.core import (
     ReleaseInfo,
     SessionManager,
     SessionStore,
+    cleanup_old_executables,
     download_release_exe,
     get_aircraft_info,
     get_all_aircraft,
@@ -238,6 +239,18 @@ class TestMetalstormApp(unittest.TestCase):
             win.compare_view.col_b.set_level(12)
             self.assertEqual(win.settings.get("compare_level_a"), 20)
             self.assertEqual(win.settings.get("compare_level_b"), 12)
+            # Verify auto-refresh, tab index, filters, sorts, and analytics metric persist
+            win.auto_combo.setCurrentIndex(2)  # 60s
+            self.assertEqual(win.settings.get("auto_refresh_ms"), 60_000)
+            win.tabs.setCurrentIndex(3)
+            self.assertEqual(win.settings.get("active_tab_index"), 3)
+            win.fleet_view.sort_combo.setCurrentText("Win Rate")
+            self.assertEqual(win.settings.get("fleet_sort_by"), "Win Rate")
+            win.catalog_view.ownership_filter.setCurrentText("Owned Only")
+            self.assertEqual(win.settings.get("catalog_ownership_filter"), "Owned Only")
+            win.analytics_view.metric_combo.setCurrentText("Win Rate %")
+            self.assertEqual(win.settings.get("analytics_metric"), "Win Rate %")
+            win.auto_timer.stop()
             win.fleet_view.inspector._art.repaint()
             win.catalog_view.inspector._art.repaint()
             win.analytics_view.chart.repaint()
@@ -319,17 +332,43 @@ class TestMetalstormApp(unittest.TestCase):
             self.assertTrue(old_exe.exists())
             self.assertEqual(seen_progress[-1], (12, 12))
 
-            # Headless UpdateDialog test
+            # Headless UpdateDialog test (rendered Markdown + single Continue button)
             dlg = UpdateDialog(release, current_version="1.2.0", dest_dir=tmp_dir)
             self.assertFalse(dlg.progress_bar.isVisible())
+            self.assertIn("Added awesome stuff", dlg.notes_box.toPlainText())
             dlg._on_progress(6, 12)
             self.assertEqual(dlg.progress_bar.value(), 50)
             dlg._on_download_complete(saved)
             self.assertTrue(dlg.should_terminate_app)
-            self.assertIn("delete the old version", dlg.status_label.text().lower())
+            self.assertEqual(dlg.continue_btn.text(), "Continue")
+            self.assertIn("same folder", dlg.status_label.text().lower())
             # Prevent QApplication.quit() during test teardown
             dlg.should_terminate_app = False
             dlg.close()
+
+            # Verify startup cleanup deletes ONLY older tracker exes
+            legacy_exe = tmp_dir / "MetalstormLiveTracker.exe"
+            legacy_exe.write_bytes(b"LEGACY")
+            newer_exe = tmp_dir / "MetalstormLiveTracker_v2.0.0.exe"
+            newer_exe.write_bytes(b"NEWER")
+            other_exe = tmp_dir / "SomeOtherApp.exe"
+            other_exe.write_bytes(b"OTHER")
+
+            deleted = cleanup_old_executables(
+                exe_dir=tmp_dir,
+                current_exe=saved,
+                current_version="1.3.0",
+                retries=1,
+            )
+            self.assertEqual(
+                set(deleted),
+                {"MetalstormLiveTracker.exe", "MetalstormLiveTracker_v1.1.2.exe"},
+            )
+            self.assertFalse(legacy_exe.exists())
+            self.assertFalse(old_exe.exists())
+            self.assertTrue(saved.exists())
+            self.assertTrue(newer_exe.exists())
+            self.assertTrue(other_exe.exists())
 
     def test_multi_account_session_manager_and_switching(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

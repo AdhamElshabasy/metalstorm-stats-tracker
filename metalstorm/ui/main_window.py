@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Dict, Optional
 
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -34,7 +34,7 @@ from metalstorm.core.history import HistoryStore, history_path_for_slot
 from metalstorm.core.models import AccountStats, AuthRequiredError
 from metalstorm.core.session import SessionManager
 from metalstorm.core.settings import SettingsStore
-from metalstorm.core.updater import ReleaseInfo, check_for_update
+from metalstorm.core.updater import ReleaseInfo, check_for_update, cleanup_old_executables
 from metalstorm.ui.dialogs.otp_login import OtpLoginDialog
 from metalstorm.ui.dialogs.update_dialog import UpdateDialog
 from metalstorm.ui.views import (
@@ -80,12 +80,17 @@ class MetalstormTrackerWindow(QMainWindow):
         self.baselines: Dict[str, Dict[str, int]] = {}
         self._worker: Optional[ApiWorker] = None
         self._update_worker: Optional[ApiWorker] = None
+        self._cleanup_worker: Optional[ApiWorker] = None
         self._is_fetching = False
         self._otp_dialog_open = False
         self._update_dialog_open = False
 
         self.setWindowTitle(f"Metalstorm Live Hangar & Stats Tracker v{__version__}")
-        self.resize(1320, 860)
+        saved_w = int(self.settings.get("window_width", 1320))
+        saved_h = int(self.settings.get("window_height", 860))
+        self.resize(max(900, saved_w), max(620, saved_h))
+        if bool(self.settings.get("window_maximized", False)):
+            self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
 
         self.auto_timer = QTimer(self)
         self.auto_timer.timeout.connect(lambda: self.refresh_stats(from_auto_timer=True))
@@ -100,6 +105,7 @@ class MetalstormTrackerWindow(QMainWindow):
 
         QTimer.singleShot(150, self._startup_flow)
         QTimer.singleShot(600, self._check_for_updates_on_startup)
+        QTimer.singleShot(1500, self._cleanup_old_versions_on_startup)
 
     @staticmethod
     def _slot_from_path(path) -> int:
@@ -176,6 +182,12 @@ class MetalstormTrackerWindow(QMainWindow):
         self.auto_combo.addItem("30s", 30_000)
         self.auto_combo.addItem("60s", 60_000)
         self.auto_combo.addItem("5m", 300_000)
+        saved_auto = int(self.settings.get("auto_refresh_ms", 0))
+        auto_idx = self.auto_combo.findData(saved_auto)
+        if auto_idx >= 0:
+            self.auto_combo.setCurrentIndex(auto_idx)
+        if saved_auto > 0:
+            self.auto_timer.start(saved_auto)
         self.auto_combo.currentIndexChanged.connect(self._on_auto_interval_changed)
         h_layout.addWidget(self.auto_combo)
 
@@ -221,15 +233,11 @@ class MetalstormTrackerWindow(QMainWindow):
 
         self.fleet_view = FleetView(
             on_reset_baseline=self._reset_session_baseline,
-            initial_view_mode=str(self.settings.get("fleet_view_mode", "cards")),
-            on_view_mode_changed=lambda mode: self.settings.set("fleet_view_mode", mode),
+            settings=self.settings,
         )
-        self.catalog_view = FullCatalogView(
-            initial_view_mode=str(self.settings.get("catalog_view_mode", "cards")),
-            on_view_mode_changed=lambda mode: self.settings.set("catalog_view_mode", mode),
-        )
-        self.career_cards_view = CareerCardsView()
-        self.analytics_view = AnalyticsView()
+        self.catalog_view = FullCatalogView(settings=self.settings)
+        self.career_cards_view = CareerCardsView(settings=self.settings)
+        self.analytics_view = AnalyticsView(settings=self.settings)
         self.compare_view = CompareView(
             initial_plane_a=self.settings.get("compare_plane_a"),
             initial_plane_b=self.settings.get("compare_plane_b"),
@@ -246,6 +254,11 @@ class MetalstormTrackerWindow(QMainWindow):
         self.tabs.addTab(self.compare_view, "Compare")
         self.tabs.addTab(self._build_career_table_tab(), "All Stats (Table)")
         self.tabs.addTab(self._build_raw_tab(), "Raw JSON")
+
+        saved_tab = int(self.settings.get("active_tab_index", 0))
+        if 0 <= saved_tab < self.tabs.count():
+            self.tabs.setCurrentIndex(saved_tab)
+        self.tabs.currentChanged.connect(lambda idx: self.settings.set("active_tab_index", int(idx)))
 
         main_layout.addWidget(content, stretch=1)
 
@@ -319,6 +332,11 @@ class MetalstormTrackerWindow(QMainWindow):
                 reason_text="Sign in with your Metalstorm email to load your live stats.",
             )
 
+    def _cleanup_old_versions_on_startup(self) -> None:
+        """Silently remove older MetalstormLiveTracker*.exe versions in the same folder."""
+        self._cleanup_worker = ApiWorker(lambda: cleanup_old_executables(current_version=__version__), self)
+        self._cleanup_worker.start()
+
     def _check_for_updates_on_startup(self) -> None:
         """Silently check GitHub Releases in the background on every launch."""
         self._update_worker = ApiWorker(lambda: check_for_update(__version__), self)
@@ -355,6 +373,7 @@ class MetalstormTrackerWindow(QMainWindow):
 
     def _on_auto_interval_changed(self) -> None:
         interval_ms = int(self.auto_combo.currentData() or 0)
+        self.settings.set("auto_refresh_ms", interval_ms)
         if interval_ms > 0:
             self.auto_timer.start(interval_ms)
             self.status_bar.showMessage(f"Auto-refresh enabled ({self.auto_combo.currentText()}).")
@@ -730,6 +749,13 @@ class MetalstormTrackerWindow(QMainWindow):
     def _copy_raw_json(self) -> None:
         QApplication.clipboard().setText(self.raw_text.toPlainText())
         self.status_bar.showMessage("Raw JSON copied to clipboard.", 3000)
+
+    def closeEvent(self, event) -> None:
+        self.settings.set("window_maximized", bool(self.isMaximized()))
+        if not self.isMaximized():
+            self.settings.set("window_width", int(self.width()))
+            self.settings.set("window_height", int(self.height()))
+        super().closeEvent(event)
 
     @staticmethod
     def _format_delta(delta: int, suffix: str) -> str:

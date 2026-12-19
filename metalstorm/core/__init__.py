@@ -30,6 +30,7 @@ from metalstorm.core.settings import SettingsStore
 from metalstorm.core.updater import (
     ReleaseInfo,
     check_for_update,
+    cleanup_old_executables,
     download_release_exe,
     get_download_directory,
     is_newer_version,
@@ -58,6 +59,7 @@ __all__ = [
     "migrate_legacy_data_files",
     "session_path_for_slot",
     "check_for_update",
+    "cleanup_old_executables",
     "download_release_exe",
     "get_aircraft_info",
     "get_all_aircraft",

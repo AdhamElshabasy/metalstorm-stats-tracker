@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 
 from metalstorm.core.catalog import AircraftInfo, get_all_aircraft
 from metalstorm.core.models import AccountStats, AircraftStat
+from metalstorm.core.settings import SettingsStore
 from metalstorm.ui.widgets.aircraft_art import AircraftThumbnail
 from metalstorm.ui.widgets.aircraft_inspector import AircraftInspectorPanel
 from metalstorm.ui.widgets.hud_icons import HudCornerFrame
@@ -213,16 +214,19 @@ class FullCatalogView(QWidget):
 
     def __init__(
         self,
+        settings: Optional[SettingsStore] = None,
         initial_view_mode: str = "cards",
         on_view_mode_changed: Optional[Callable[[str], None]] = None,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
+        self._settings = settings
         self._all_planes: List[AircraftInfo] = get_all_aircraft()
         self._planes_by_id: Dict[str, AircraftInfo] = {p.family_id: p for p in self._all_planes}
         self._account: Optional[AccountStats] = None
         self._selected_family: Optional[str] = self._all_planes[0].family_id if self._all_planes else None
-        self._view_mode: str = initial_view_mode if initial_view_mode in ("list", "cards") else "cards"
+        saved_mode = str(settings.get("catalog_view_mode", initial_view_mode)) if settings else initial_view_mode
+        self._view_mode: str = saved_mode if saved_mode in ("list", "cards") else "cards"
         self._on_view_mode_changed = on_view_mode_changed
         self._items: List[QWidget] = []
 
@@ -247,19 +251,31 @@ class FullCatalogView(QWidget):
 
         self.ownership_filter = QComboBox()
         self.ownership_filter.addItems(["All Aircraft", "Owned Only", "Locked Only"])
-        self.ownership_filter.currentTextChanged.connect(self._render_items)
+        if self._settings:
+            idx = self.ownership_filter.findText(str(self._settings.get("catalog_ownership_filter", "All Aircraft")))
+            if idx >= 0:
+                self.ownership_filter.setCurrentIndex(idx)
+        self.ownership_filter.currentTextChanged.connect(self._on_controls_changed)
         bar.addWidget(self.ownership_filter)
 
         self.role_filter = QComboBox()
         self.role_filter.addItems(
             ["All Roles", "Light Fighter", "Medium Fighter", "Heavy Fighter", "Interceptor", "Attack"]
         )
-        self.role_filter.currentTextChanged.connect(self._render_items)
+        if self._settings:
+            idx = self.role_filter.findText(str(self._settings.get("catalog_role_filter", "All Roles")))
+            if idx >= 0:
+                self.role_filter.setCurrentIndex(idx)
+        self.role_filter.currentTextChanged.connect(self._on_controls_changed)
         bar.addWidget(self.role_filter)
 
         self.sort_combo = QComboBox()
         self.sort_combo.addItems(["Hangar Level", "Name", "Health", "Top Speed", "Radar Range", "Turn Rate"])
-        self.sort_combo.currentTextChanged.connect(self._render_items)
+        if self._settings:
+            idx = self.sort_combo.findText(str(self._settings.get("catalog_sort_by", "Hangar Level")))
+            if idx >= 0:
+                self.sort_combo.setCurrentIndex(idx)
+        self.sort_combo.currentTextChanged.connect(self._on_controls_changed)
         bar.addWidget(self.sort_combo)
 
         # List / Cards view toggle buttons
@@ -281,9 +297,9 @@ class FullCatalogView(QWidget):
         self._sync_toggle_buttons()
 
         # Split view
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.setChildrenCollapsible(False)
-        splitter.setHandleWidth(6)
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.splitter.setChildrenCollapsible(False)
+        self.splitter.setHandleWidth(6)
 
         left_scroll = QScrollArea()
         left_scroll.setWidgetResizable(True)
@@ -298,20 +314,38 @@ class FullCatalogView(QWidget):
 
         self.inspector = AircraftInspectorPanel()
 
-        splitter.addWidget(left_scroll)
-        splitter.addWidget(self.inspector)
-        splitter.setStretchFactor(0, 3)
-        splitter.setStretchFactor(1, 2)
-        splitter.setSizes([780, 460])
-        root.addWidget(splitter, stretch=1)
+        self.splitter.addWidget(left_scroll)
+        self.splitter.addWidget(self.inspector)
+        self.splitter.setStretchFactor(0, 3)
+        self.splitter.setStretchFactor(1, 2)
+        saved_sizes = self._settings.get("catalog_splitter_sizes") if self._settings else None
+        if isinstance(saved_sizes, list) and len(saved_sizes) == 2 and all(isinstance(x, int) and x > 100 for x in saved_sizes):
+            self.splitter.setSizes(saved_sizes)
+        else:
+            self.splitter.setSizes([780, 460])
+        self.splitter.splitterMoved.connect(self._on_splitter_moved)
+        root.addWidget(self.splitter, stretch=1)
 
         self._render_items()
+
+    def _on_controls_changed(self) -> None:
+        if self._settings:
+            self._settings.set("catalog_ownership_filter", self.ownership_filter.currentText())
+            self._settings.set("catalog_role_filter", self.role_filter.currentText())
+            self._settings.set("catalog_sort_by", self.sort_combo.currentText())
+        self._render_items()
+
+    def _on_splitter_moved(self, _pos: int, _index: int) -> None:
+        if self._settings:
+            self._settings.set("catalog_splitter_sizes", self.splitter.sizes())
 
     def set_view_mode(self, mode: str) -> None:
         if mode not in ("list", "cards"):
             return
         self._view_mode = mode
         self._sync_toggle_buttons()
+        if self._settings:
+            self._settings.set("catalog_view_mode", mode)
         if self._on_view_mode_changed:
             self._on_view_mode_changed(mode)
         self._render_items()

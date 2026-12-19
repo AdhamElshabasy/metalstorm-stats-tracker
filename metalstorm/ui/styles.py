@@ -389,6 +389,16 @@ QPlainTextEdit {
     font-size: 13px;
 }
 
+QTextBrowser {
+    background-color: #080c12;
+    color: #dce9f5;
+    border: 1px solid #182534;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+}
+
 QScrollArea {
     background-color: #070a0f;
     border: none;

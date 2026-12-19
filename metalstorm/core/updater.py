@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import requests
 
@@ -161,3 +162,63 @@ def download_release_exe(
     except Exception:
         part_path.unlink(missing_ok=True)
         raise
+
+
+_VERSIONED_EXE_RE = re.compile(r"^MetalstormLiveTracker_v(\d+(?:\.\d+)*)\.exe$", re.IGNORECASE)
+
+
+def cleanup_old_executables(
+    exe_dir: Optional[Path] = None,
+    current_exe: Optional[Path] = None,
+    current_version: str = __version__,
+    retries: int = 4,
+    retry_delay: float = 0.4,
+) -> List[str]:
+    """Delete older MetalstormLiveTracker*.exe files in the same directory on startup.
+
+    Safety rules:
+    - Only runs automatically when frozen (unless exe_dir is explicitly passed for tests).
+    - Never deletes the currently running executable.
+    - Never deletes newer versions (only strictly older versioned exes or the legacy unversioned exe).
+    """
+    if exe_dir is None:
+        if not getattr(sys, "frozen", False):
+            return []
+        current_exe = Path(sys.executable).resolve()
+        exe_dir = current_exe.parent
+    else:
+        exe_dir = Path(exe_dir)
+        current_exe = Path(current_exe).resolve() if current_exe is not None else None
+
+    if not exe_dir.exists():
+        return []
+
+    deleted: List[str] = []
+    for item in exe_dir.iterdir():
+        if not item.is_file():
+            continue
+        if current_exe is not None and item.resolve() == current_exe:
+            continue
+
+        name_lower = item.name.lower()
+        is_old = False
+        if name_lower == "metalstormlivetracker.exe":
+            is_old = True
+        else:
+            m = _VERSIONED_EXE_RE.match(item.name)
+            if m and is_newer_version(current_version, m.group(1)):
+                is_old = True
+
+        if not is_old:
+            continue
+
+        for attempt in range(max(1, retries)):
+            try:
+                item.unlink()
+                deleted.append(item.name)
+                break
+            except OSError:
+                if attempt + 1 < retries:
+                    time.sleep(retry_delay)
+
+    return deleted

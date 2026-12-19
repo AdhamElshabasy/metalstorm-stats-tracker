@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 from metalstorm.core.catalog import get_aircraft_info
 from metalstorm.core.history import HistoryStore, StatSnapshot
 from metalstorm.core.models import AccountStats
+from metalstorm.core.settings import SettingsStore
 from metalstorm.ui.widgets.charts import TrendChartWidget
 from metalstorm.ui.widgets.hud_icons import HudCornerFrame, HudIcon
 from metalstorm.ui.widgets.table_items import SortableItem
@@ -60,8 +61,14 @@ class _MiniSummaryCard(QFrame):
 class AnalyticsView(QWidget):
     """Displays over-time trophy/win-rate progression charts and snapshot history log."""
 
-    def __init__(self, on_history_cleared: Optional[Callable[[], None]] = None, parent: Optional[QWidget] = None) -> None:
+    def __init__(
+        self,
+        settings: Optional[SettingsStore] = None,
+        on_history_cleared: Optional[Callable[[], None]] = None,
+        parent: Optional[QWidget] = None,
+    ) -> None:
         super().__init__(parent)
+        self._settings = settings
         self._store: Optional[HistoryStore] = None
         self._account: Optional[AccountStats] = None
         self._on_cleared = on_history_cleared
@@ -85,7 +92,11 @@ class AnalyticsView(QWidget):
 
         self.metric_combo = QComboBox()
         self.metric_combo.addItems(["Total Trophies", "Win Rate %", "Total Matches", "Total MVPs"])
-        self.metric_combo.currentTextChanged.connect(self._render_chart)
+        if self._settings:
+            idx = self.metric_combo.findText(str(self._settings.get("analytics_metric", "Total Trophies")))
+            if idx >= 0:
+                self.metric_combo.setCurrentIndex(idx)
+        self.metric_combo.currentTextChanged.connect(self._on_metric_changed)
         hdr.addWidget(self.metric_combo)
 
         self.clear_btn = QPushButton("Clear History")
@@ -188,6 +199,11 @@ class AnalyticsView(QWidget):
 
         self._render_chart()
         self._render_table(snaps)
+
+    def _on_metric_changed(self, metric: str) -> None:
+        if self._settings:
+            self._settings.set("analytics_metric", metric)
+        self._render_chart()
 
     def _render_chart(self) -> None:
         snaps = self._snapshots()

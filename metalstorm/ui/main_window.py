@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from metalstorm import __version__
 from metalstorm.core.catalog import AIRCRAFT_CATALOG
 from metalstorm.core.client import MetalstormClient
 from metalstorm.core.models import AccountStats, AuthRequiredError
@@ -48,7 +49,7 @@ class MetalstormTrackerWindow(QMainWindow):
         self._is_fetching = False
         self._otp_dialog_open = False
 
-        self.setWindowTitle("Metalstorm Live Hangar & Stats Tracker")
+        self.setWindowTitle(f"Metalstorm Live Hangar & Stats Tracker v{__version__}")
         self.resize(1320, 860)
 
         self.auto_timer = QTimer(self)

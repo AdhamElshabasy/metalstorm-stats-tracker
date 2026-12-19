@@ -392,7 +392,7 @@ class MetalstormClient:
             if isinstance(val, (str, int, float, bool)) or val is None:
                 career_summary[f"Career.{key}"] = val
             elif isinstance(val, dict):
-                self._collect_scalars(val, f"Career.{key}", career_summary, max_depth=2)
+                self._collect_scalars(val, f"Career.{key}", career_summary, max_depth=3)
 
         aggregated_vehicle_extras: Dict[str, float] = {}
         for plane in aircraft_list:

@@ -18,15 +18,21 @@ class AuthRequiredError(MetalstormAPIError):
     """Raised when there is no valid session and OTP login is required."""
 
 
-def humanize_key(key: str) -> str:
-    """Turn a dotted camelCase API field name into a clean readable label."""
-    leaf = key.split(".")[-1]
-    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", leaf)
+def humanize_segment(segment: str) -> str:
+    """Turn a single camelCase / snake_case / colon-prefixed token into a readable label."""
+    cleaned = segment.split(":")[-1]
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", cleaned)
     spaced = spaced.replace("_", " ").replace("-", " ")
+    upper_words = {"pvp", "pve", "mvp", "mvps", "xp", "id", "url", "kd", "tdm", "as", "ffa"}
     return " ".join(
-        w.upper() if w.lower() in ("pvp", "mvp", "mvps", "xp", "id", "url", "kd") else w.capitalize()
+        w.upper() if w.lower() in upper_words else w.capitalize()
         for w in spaced.split()
     )
+
+
+def humanize_key(key: str) -> str:
+    """Turn a dotted camelCase API field name into a clean readable label."""
+    return humanize_segment(key.split(".")[-1])
 
 
 @dataclass
@@ -171,12 +177,19 @@ class AccountStats:
             "playername", "guildname", "guildtag", "playericonurl", "playerbannerurl",
             "creationtime", "lastsessionstarttimeunix", "hangarlevel", "hangarpoints", "xp",
         }
+        container_wrappers = {
+            "countersbygamemode", "bygamemode", "gamemodes", "gamemodecounters",
+            "countersbymode", "countersbyplaylist", "countersbymap", "countersbytype",
+            "countersbycategory", "modes", "playlists",
+        }
+        mode_groups: Dict[str, List[Tuple[str, str]]] = {}
 
         for raw_key, raw_val in sorted(self.career_summary.items()):
-            leaf = raw_key.split(".")[-1].lower()
+            parts = raw_key.split(".")
+            leaf = parts[-1].lower()
             if leaf in skip_leaves or "url" in leaf or raw_val is None or raw_val == "":
                 continue
-            label = humanize_key(raw_key)
+            label = humanize_segment(parts[-1])
             if isinstance(raw_val, bool):
                 val_str = "Yes" if raw_val else "No"
             elif isinstance(raw_val, int):
@@ -186,11 +199,22 @@ class AccountStats:
             else:
                 val_str = str(raw_val)
 
+            # Detect nested sub-groups (e.g. Career.countersByGameMode.TeamDeathmatch.pvpScore)
+            if len(parts) >= 3 and parts[0] in ("Career", "PlayerData"):
+                middle = [p for p in parts[1:-1] if p.lower() not in container_wrappers]
+                if middle:
+                    context = " — ".join(humanize_segment(m) for m in middle)
+                    is_mode = any("mode" in p.lower() or "playlist" in p.lower() for p in parts[1:-1])
+                    section_name = f"Game Mode — {context}" if is_mode else context
+                    mode_groups.setdefault(section_name, []).append((label, val_str))
+                    continue
+
             if raw_key.startswith("Total.") or raw_key.startswith("Career."):
                 if any(w in leaf for w in ("hangar", "level", "xp", "rank", "point", "unlock", "tier", "pass")):
                     groups["Hangar & Progression"].append((label, val_str))
                 else:
-                    groups["Additional Career Counters"].append((label, val_str))
+                    prefix = "Fleet Total " if raw_key.startswith("Total.") else ""
+                    groups["Additional Career Counters"].append((f"{prefix}{label}", val_str))
             elif raw_key.startswith("PlayerData."):
                 if any(w in leaf for w in ("hangar", "level", "xp", "rank", "point", "currency", "gold", "silver", "credit")):
                     groups["Hangar & Progression"].append((label, val_str))
@@ -201,4 +225,13 @@ class AccountStats:
             else:
                 groups["Additional Career Counters"].append((label, val_str))
 
-        return {k: v for k, v in groups.items() if v}
+        # Place per-mode / nested sections right after Combat & Performance
+        ordered: Dict[str, List[Tuple[str, str]]] = {}
+        if groups["Combat & Performance"]:
+            ordered["Combat & Performance"] = groups["Combat & Performance"]
+        for mode_title in sorted(mode_groups.keys()):
+            ordered[mode_title] = mode_groups[mode_title]
+        for key in ("Hangar & Progression", "Pilot & Account", "Additional Career Counters"):
+            if groups[key]:
+                ordered[key] = groups[key]
+        return ordered

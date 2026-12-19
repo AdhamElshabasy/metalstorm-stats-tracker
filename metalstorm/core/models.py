@@ -199,13 +199,18 @@ class AccountStats:
             else:
                 val_str = str(raw_val)
 
-            # Detect nested sub-groups (e.g. Career.countersByGameMode.TeamDeathmatch.pvpScore)
+            # Detect nested sub-groups (e.g. Career.countersByGameModeCategory.priorityTarget.pvpScore)
             if len(parts) >= 3 and parts[0] in ("Career", "PlayerData"):
-                middle = [p for p in parts[1:-1] if p.lower() not in container_wrappers]
+                middle = [
+                    p
+                    for p in parts[1:-1]
+                    if p.lower() not in container_wrappers
+                    and not p.lower().startswith("countersby")
+                    and not p.lower().startswith("by")
+                ]
                 if middle:
-                    context = " — ".join(humanize_segment(m) for m in middle)
-                    is_mode = any("mode" in p.lower() or "playlist" in p.lower() for p in parts[1:-1])
-                    section_name = f"Game Mode — {context}" if is_mode else context
+                    # Use only the specific mode/category segment for a concise, clean card header
+                    section_name = humanize_segment(middle[-1])
                     mode_groups.setdefault(section_name, []).append((label, val_str))
                     continue
 

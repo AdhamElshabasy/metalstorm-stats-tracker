@@ -122,8 +122,8 @@ class TestMetalstormApp(unittest.TestCase):
                     "xp": 5260,
                     "careerCounters": {
                         "totalKills": 1450,
-                        "countersByGameMode": {
-                            "mode:teamDeathmatch": {"pvpScore": 42000, "pvpMatchesPlayed": 60},
+                        "countersByGameModeCategory": {
+                            "mode:priorityTargetGameModeCategory": {"pvpScore": 42000, "pvpMatchesPlayed": 60},
                             "mode:airSuperiority": {"pvpScore": 31000, "pvpMatchesPlayed": 40},
                         },
                         "countersByVehicleConfig": {
@@ -158,11 +158,11 @@ class TestMetalstormApp(unittest.TestCase):
             self.assertIn("Combat & Performance", groups)
             self.assertIn("Hangar & Progression", groups)
             self.assertIn("Pilot & Account", groups)
-            self.assertIn("Game Mode — Team Deathmatch", groups)
-            self.assertIn("Game Mode — Air Superiority", groups)
-            tdm_dict = dict(groups["Game Mode — Team Deathmatch"])
-            as_dict = dict(groups["Game Mode — Air Superiority"])
-            self.assertEqual(tdm_dict["PVP Score"], "42,000")
+            self.assertIn("Priority Target Game Mode Category", groups)
+            self.assertIn("Air Superiority", groups)
+            pt_dict = dict(groups["Priority Target Game Mode Category"])
+            as_dict = dict(groups["Air Superiority"])
+            self.assertEqual(pt_dict["PVP Score"], "42,000")
             self.assertEqual(as_dict["PVP Score"], "31,000")
 
             # Render into full window to exercise Fleet, Catalog, Career Cards, and Inspector

@@ -188,7 +188,11 @@ class _ComparePlaneColumn(HudCornerFrame):
     def set_plane(self, info: AircraftInfo, owned_level: Optional[int] = None) -> None:
         self._info = info
         self._owned_level = owned_level
-        self.art.set_aircraft(info.image_path, info.full_name)
+        self.art.set_aircraft(
+            info.image_path,
+            info.full_name,
+            badge_text="UPCOMING" if info.upcoming else "",
+        )
         self.name_lbl.setText(info.full_name.upper())
         own_txt = f"  •  OWNED LV.{owned_level}" if owned_level is not None else f"  •  HANGAR LV.{info.hangar_level}"
         self.role_lbl.setText(f"{info.role.upper()}{own_txt}")
@@ -224,14 +228,19 @@ class _ComparePlaneColumn(HudCornerFrame):
             if w is not None:
                 w.deleteLater()
 
+        na = "TBD" if self._info.upcoming else "—"
+
+        def _fmt(val, suffix: str = "") -> str:
+            return f"{val}{suffix}" if val is not None else na
+
         rows = [
-            (f"HEALTH (LV.{lvl})", f"{hp_now:,} HP" if hp_now else "—", "#22c55e"),
-            ("AFTERBURNER", f"{s.get('topSpeedAfterburner', '—')} km/h", "#38e8ff"),
-            ("TURN RATE", f"{s.get('turnRate', '—')} °/s", "#f4f8fc"),
-            ("RADAR", f"{s.get('radarRange', '—')} km", "#f4f8fc"),
-            ("CLIMB", f"{s.get('climbSpeed', '—')} m/s", "#f4f8fc"),
-            ("ROLL RATE", f"{s.get('rollRate', '—')} °/s", "#f4f8fc"),
-            ("FLARES", f"{s.get('flareCount', '—')}", "#f4f8fc"),
+            (f"HEALTH (LV.{lvl})", f"{hp_now:,} HP" if hp_now else na, "#22c55e"),
+            ("AFTERBURNER", _fmt(s.get("topSpeedAfterburner"), " km/h"), "#38e8ff"),
+            ("TURN RATE", _fmt(s.get("turnRate"), " °/s"), "#f4f8fc"),
+            ("RADAR", _fmt(s.get("radarRange"), " km"), "#f4f8fc"),
+            ("CLIMB", _fmt(s.get("climbSpeed"), " m/s"), "#f4f8fc"),
+            ("ROLL RATE", _fmt(s.get("rollRate"), " °/s"), "#f4f8fc"),
+            ("FLARES", _fmt(s.get("flareCount")), "#f4f8fc"),
             ("DIFFICULTY", f"{self._info.difficulty} / 5", "#f5c542"),
         ]
         for idx, (k, v, col) in enumerate(rows):
@@ -259,8 +268,9 @@ class _ComparePlaneColumn(HudCornerFrame):
         lines: List[str] = []
         for c in weapons.get("cannons") or []:
             base_dps = c.get("maxDamage")
-            dps_txt = f"{scaled_stat(base_dps, lvl):,} DPS" if base_dps is not None else "—"
-            lines.append(f"CANNON  •  {c.get('type', '')}  •  {dps_txt}  •  {c.get('idealRange', '—')} km")
+            dps_txt = f"{scaled_stat(base_dps, lvl):,} DPS" if base_dps is not None else na
+            rng_txt = f"{c['idealRange']} km" if c.get("idealRange") is not None else na
+            lines.append(f"CANNON  •  {c.get('type', '')}  •  {dps_txt}  •  {rng_txt}")
         for m in weapons.get("missiles") or []:
             base_dmg = m.get("damage")
             dmg_txt = f"{scaled_stat(base_dmg, lvl):,} dmg" if base_dmg is not None else "—"

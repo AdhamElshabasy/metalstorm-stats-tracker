@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPen, QPixmap, QRadialGradient
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPen, QPixmap, QRadialGradient
 from PyQt6.QtWidgets import QLabel, QSizePolicy, QWidget
 
 _PIXMAP_CACHE: Dict[str, QPixmap] = {}
@@ -35,12 +35,19 @@ class AircraftArtFrame(QWidget):
         super().__init__(parent)
         self._pixmap: Optional[QPixmap] = None
         self._placeholder = "SELECT AIRCRAFT"
+        self._badge_text = ""
         self.setMinimumHeight(180)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
-    def set_aircraft(self, image_path: Optional[Path], fallback_label: str = "NO IMAGE") -> None:
+    def set_aircraft(
+        self,
+        image_path: Optional[Path],
+        fallback_label: str = "NO IMAGE",
+        badge_text: str = "",
+    ) -> None:
         self._pixmap = load_plane_pixmap(image_path)
         self._placeholder = fallback_label
+        self._badge_text = badge_text.strip().upper()
         self.update()
 
     def paintEvent(self, event: Any) -> None:
@@ -108,6 +115,23 @@ class AircraftArtFrame(QWidget):
         painter.drawLine(QPointF(w - m, h - m), QPointF(w - m - b, h - m))
         painter.drawLine(QPointF(w - m, h - m), QPointF(w - m, h - m - b))
 
+        # Optional overlay badge (e.g. UPCOMING) on top-right of the aircraft picture
+        if self._badge_text:
+            font = QFont("Segoe UI", 9, QFont.Weight.Bold)
+            font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.2)
+            painter.setFont(font)
+            fm = QFontMetrics(font)
+            bw = fm.horizontalAdvance(self._badge_text) + 18
+            bh = 22
+            bx = w - bw - 14
+            by = 12
+            badge_rect = QRectF(bx, by, bw, bh)
+            painter.setBrush(QColor(38, 26, 6, 225))
+            painter.setPen(QPen(QColor("#f59e0b"), 1.2))
+            painter.drawRoundedRect(badge_rect, 4.0, 4.0)
+            painter.setPen(QColor("#fcd34d"))
+            painter.drawText(badge_rect, Qt.AlignmentFlag.AlignCenter, self._badge_text)
+
 
 class AircraftThumbnail(QLabel):
     """Compact high-res aircraft thumbnail for fleet & catalog cards."""
@@ -118,13 +142,16 @@ class AircraftThumbnail(QLabel):
         fallback_text: str = "",
         width: int = 86,
         height: int = 48,
+        badge_text: str = "",
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
+        self._badge_text = badge_text.strip().upper()
         self.setFixedSize(width, height)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        border_col = "#b4730b" if self._badge_text else "#233547"
         self.setStyleSheet(
-            "background-color: #09121c; border: 1px solid #233547; border-radius: 6px; padding: 2px;"
+            f"background-color: #09121c; border: 1px solid {border_col}; border-radius: 6px; padding: 2px;"
         )
         pm = load_plane_pixmap(image_path)
         if pm is not None and not pm.isNull():
@@ -138,9 +165,27 @@ class AircraftThumbnail(QLabel):
         else:
             self.setText(fallback_text[:6].upper())
             self.setStyleSheet(
-                "background-color: #09121c; border: 1px solid #233547; border-radius: 6px;"
+                f"background-color: #09121c; border: 1px solid {border_col}; border-radius: 6px;"
                 "color: #5c6a7e; font-family: Consolas, monospace; font-size: 10px; font-weight: 700;"
             )
+
+    def paintEvent(self, event: Any) -> None:
+        super().paintEvent(event)
+        if not self._badge_text:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        w, h = self.width(), self.height()
+        bar_h = 13
+        bar_rect = QRectF(1.0, h - bar_h - 1.0, w - 2.0, bar_h)
+        painter.setBrush(QColor(38, 24, 5, 220))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawRoundedRect(bar_rect, 3.0, 3.0)
+        font = QFont("Segoe UI", 7, QFont.Weight.Bold)
+        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.7)
+        painter.setFont(font)
+        painter.setPen(QColor("#fcd34d"))
+        painter.drawText(bar_rect, Qt.AlignmentFlag.AlignCenter, self._badge_text)
 
 
 class FormPipsWidget(QWidget):

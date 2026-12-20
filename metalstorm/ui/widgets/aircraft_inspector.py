@@ -107,13 +107,20 @@ class AircraftInspectorPanel(QFrame):
         if owned is not None:
             self._status_chip.setText(f"OWNED  •  LV.{owned.plane_level}")
             self._status_chip.setObjectName("ChipOwned")
+        elif info.upcoming:
+            self._status_chip.setText("UPCOMING")
+            self._status_chip.setObjectName("ChipUpcoming")
         else:
             self._status_chip.setText("LOCKED")
             self._status_chip.setObjectName("ChipLocked")
         self._status_chip.style().unpolish(self._status_chip)
         self._status_chip.style().polish(self._status_chip)
 
-        self._art.set_aircraft(info.image_path, info.full_name)
+        self._art.set_aircraft(
+            info.image_path,
+            info.full_name,
+            badge_text="UPCOMING" if info.upcoming else "",
+        )
 
         # Clear previous dynamic details
         while self._details_layout.count():
@@ -121,6 +128,18 @@ class AircraftInspectorPanel(QFrame):
             w = item.widget()
             if w is not None:
                 w.deleteLater()
+
+        # 0. Upcoming release banner (if upcoming)
+        if info.upcoming:
+            note_txt = f"UPCOMING AIRCRAFT  •  {info.release_note}" if info.release_note else "UPCOMING AIRCRAFT"
+            banner = QLabel(f"{note_txt}\nUnconfirmed stats are marked TBD until release.")
+            banner.setWordWrap(True)
+            banner.setStyleSheet(
+                "font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; font-weight: 600;"
+                "color: #fcd34d; background-color: #261a06; border: 1px solid #b45309;"
+                "border-radius: 6px; padding: 8px 10px;"
+            )
+            self._details_layout.addWidget(banner)
 
         # 1. Pilot Live Stats (if owned)
         if owned is not None:
@@ -169,19 +188,37 @@ class AircraftInspectorPanel(QFrame):
             tw.setLayout(traits_row)
             self._details_layout.addWidget(tw)
 
+        # 2.5 Abilities (when available, e.g. upcoming aircraft)
+        if info.abilities:
+            self._add_section_header("SPECIAL & PASSIVE ABILITIES")
+            for kind, ab_name in info.abilities.items():
+                ab_lbl = QLabel(f"{kind.upper()}   {ab_name}")
+                ab_lbl.setWordWrap(True)
+                ab_lbl.setStyleSheet(
+                    "font-family: 'Segoe UI', Arial, sans-serif; font-size: 12.5px; color: #e2ecf7;"
+                    "background-color: #0c1520; border: 1px solid #1e2d3f; border-radius: 5px; padding: 7px 10px;"
+                )
+                self._details_layout.addWidget(ab_lbl)
+
         # 3. Flight Performance Specs
         if info.stats:
             self._add_section_header("FLIGHT TELEMETRY & SPECS")
             s = info.stats
+            na = "TBD" if info.upcoming else "—"
+
+            def _fmt(val: Any, suffix: str = "") -> str:
+                return f"{val}{suffix}" if val is not None else na
+
+            top_spd = s.get("topSpeedAfterburner") if s.get("topSpeedAfterburner") is not None else s.get("topSpeed")
             spec_items = [
-                ("Health", f"{s.get('health', '—')} HP", "#4ade80"),
-                ("Top Speed", f"{s.get('topSpeedAfterburner', s.get('topSpeed', '—'))} km/h", "#5ad9ff"),
-                ("Turn Rate", f"{s.get('turnRate', '—')} °/s", "#e9f2fb"),
-                ("Radar Range", f"{s.get('radarRange', '—')} km", "#5ad9ff"),
-                ("Climb Speed", f"{s.get('climbSpeed', '—')} m/s", "#e9f2fb"),
-                ("Roll Rate", f"{s.get('rollRate', '—')} °/s", "#e9f2fb"),
-                ("Afterburner", f"{s.get('afterburnerFuel', '—')} s", "#f0b429"),
-                ("Flares", f"{s.get('flareCount', '—')}", "#e9f2fb"),
+                ("Health", _fmt(s.get("health"), " HP"), "#4ade80"),
+                ("Top Speed", _fmt(top_spd, " km/h"), "#5ad9ff"),
+                ("Turn Rate", _fmt(s.get("turnRate"), " °/s"), "#e9f2fb"),
+                ("Radar Range", _fmt(s.get("radarRange"), " km"), "#5ad9ff"),
+                ("Climb Speed", _fmt(s.get("climbSpeed"), " m/s"), "#e9f2fb"),
+                ("Roll Rate", _fmt(s.get("rollRate"), " °/s"), "#e9f2fb"),
+                ("Afterburner", _fmt(s.get("afterburnerFuel"), " s"), "#f0b429"),
+                ("Flares", _fmt(s.get("flareCount")), "#e9f2fb"),
                 ("Difficulty", f"{info.difficulty} / 5", "#94a7bd"),
             ]
             sgrid = QGridLayout()
@@ -195,20 +232,21 @@ class AircraftInspectorPanel(QFrame):
         # 4. Weapons Loadout
         weapons = info.weapons or {}
         weapon_lines: List[str] = []
+        na = "TBD" if info.upcoming else "—"
         for c in weapons.get("cannons") or []:
-            weapon_lines.append(
-                f"CANNON   {c.get('type', '')}  •  {c.get('maxDamage', '—')} DPS  •  Range {c.get('idealRange', '—')} km"
-            )
+            dps = f"{c['maxDamage']} DPS" if c.get("maxDamage") is not None else f"{na} DPS"
+            rng = f"{c['idealRange']} km" if c.get("idealRange") is not None else na
+            weapon_lines.append(f"CANNON   {c.get('type', '')}  •  {dps}  •  Range {rng}")
         for m in weapons.get("missiles") or []:
             qty = m.get("quantity", "")
-            rng = f"{m.get('rangeValue')} km" if m.get("rangeValue") is not None else ""
+            dmg = f"{m['damage']} dmg" if m.get("damage") is not None else f"{na} dmg"
+            rng = f"{m['rangeValue']} km" if m.get("rangeValue") is not None else (m.get("rangeType") or "")
             weapon_lines.append(
-                f"MISSILE  {qty}× {m.get('guidance', '')}  •  {m.get('damage', '—')} dmg  {rng}".strip()
+                f"MISSILE  {qty}× {m.get('guidance', '')}  •  {dmg}  •  {rng}".rstrip(" •")
             )
         for r in weapons.get("rockets") or []:
-            weapon_lines.append(
-                f"ROCKET   {r.get('quantity', '')}× {r.get('type', '')}  •  {r.get('damage', '—')} dmg"
-            )
+            dmg = f"{r['damage']} dmg" if r.get("damage") is not None else f"{na} dmg"
+            weapon_lines.append(f"ROCKET   {r.get('quantity', '')}× {r.get('type', '')}  •  {dmg}")
 
         if weapon_lines:
             self._add_section_header("ARMAMENT LOADOUT")

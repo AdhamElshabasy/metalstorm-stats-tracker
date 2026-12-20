@@ -233,6 +233,17 @@ QLabel#ChipLocked {
     padding: 2px 7px;
 }
 
+QLabel#ChipUpcoming {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fcd34d;
+    background-color: #261a06;
+    border: 1px solid #d97706;
+    border-radius: 4px;
+    padding: 2px 7px;
+}
+
 QLabel#TraitTag {
     font-family: "Segoe UI", Arial, sans-serif;
     font-size: 11.5px;

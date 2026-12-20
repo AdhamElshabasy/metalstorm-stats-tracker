@@ -49,7 +49,15 @@ class _CatalogListRow(QFrame):
         layout.setContentsMargins(12, 9, 14, 9)
         layout.setSpacing(12)
 
-        layout.addWidget(AircraftThumbnail(info.image_path, info.name, width=74, height=44))
+        layout.addWidget(
+            AircraftThumbnail(
+                info.image_path,
+                info.name,
+                width=74,
+                height=44,
+                badge_text="UPCOMING" if info.upcoming else "",
+            )
+        )
 
         # Name + Role + Status
         name_col = QVBoxLayout()
@@ -64,8 +72,15 @@ class _CatalogListRow(QFrame):
         )
         top.addWidget(name_lbl)
 
-        status = QLabel(f"OWNED LV.{owned.plane_level}" if owned else "LOCKED")
-        status.setObjectName("ChipOwned" if owned else "ChipLocked")
+        if owned:
+            status = QLabel(f"OWNED LV.{owned.plane_level}")
+            status.setObjectName("ChipOwned")
+        elif info.upcoming:
+            status = QLabel("UPCOMING")
+            status.setObjectName("ChipUpcoming")
+        else:
+            status = QLabel("LOCKED")
+            status.setObjectName("ChipLocked")
         top.addWidget(status)
         top.addStretch()
         name_col.addLayout(top)
@@ -77,10 +92,10 @@ class _CatalogListRow(QFrame):
 
         # Quick numeric columns: HP, Speed, Radar, Turn
         for val_txt, sub_txt, color in (
-            (f"{info.health}", "HP", "#22c55e"),
-            (f"{info.top_speed_ab}", "KM/H", "#38e8ff"),
-            (f"{info.radar_range:.1f}", "RADAR", "#e2ecf7"),
-            (f"{info.turn_rate:.1f}°", "TURN", "#f5c542"),
+            (f"{info.health}" if info.health else "TBD", "HP", "#22c55e"),
+            (f"{info.top_speed_ab}" if info.top_speed_ab else "TBD", "KM/H", "#38e8ff"),
+            (f"{info.radar_range:.1f}" if info.radar_range else "TBD", "RADAR", "#e2ecf7"),
+            (f"{info.turn_rate:.1f}°" if info.turn_rate else "TBD", "TURN", "#f5c542"),
         ):
             col = QVBoxLayout()
             col.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -126,10 +141,11 @@ class _CatalogGridCard(HudCornerFrame):
         selected: bool = False,
         parent: Optional[QWidget] = None,
     ) -> None:
-        accent = "#22d3ee" if selected else ("#1f5c6e" if owned else "#182c3a")
+        accent = "#22d3ee" if selected else ("#f59e0b" if info.upcoming else ("#1f5c6e" if owned else "#182c3a"))
         super().__init__(accent=accent, parent=parent)
         self.family_id = info.family_id
         self._owned = owned is not None
+        self._upcoming = info.upcoming
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.set_selected(selected)
 
@@ -140,7 +156,15 @@ class _CatalogGridCard(HudCornerFrame):
         # Top row: thumb + name/role/status + Hangar Level
         top = QHBoxLayout()
         top.setSpacing(10)
-        top.addWidget(AircraftThumbnail(info.image_path, info.name, width=76, height=46))
+        top.addWidget(
+            AircraftThumbnail(
+                info.image_path,
+                info.name,
+                width=76,
+                height=46,
+                badge_text="UPCOMING" if info.upcoming else "",
+            )
+        )
 
         mid = QVBoxLayout()
         mid.setSpacing(3)
@@ -154,8 +178,15 @@ class _CatalogGridCard(HudCornerFrame):
 
         meta_row = QHBoxLayout()
         meta_row.setSpacing(6)
-        status = QLabel(f"OWNED LV.{owned.plane_level}" if owned else "LOCKED")
-        status.setObjectName("ChipOwned" if owned else "ChipLocked")
+        if owned:
+            status = QLabel(f"OWNED LV.{owned.plane_level}")
+            status.setObjectName("ChipOwned")
+        elif info.upcoming:
+            status = QLabel("UPCOMING")
+            status.setObjectName("ChipUpcoming")
+        else:
+            status = QLabel("LOCKED")
+            status.setObjectName("ChipLocked")
         meta_row.addWidget(status)
         role_lbl = QLabel(info.role.upper())
         role_lbl.setStyleSheet("font-size: 10.5px; font-weight: 600; color: #8aa4ba;")
@@ -172,10 +203,10 @@ class _CatalogGridCard(HudCornerFrame):
         # Bottom 4-box spec strip
         strip = QHBoxLayout()
         strip.setSpacing(6)
-        strip.addWidget(self._spec_box("HEALTH", f"{info.health}", "#22c55e"))
-        strip.addWidget(self._spec_box("SPEED", f"{info.top_speed_ab}", "#38e8ff"))
-        strip.addWidget(self._spec_box("RADAR", f"{info.radar_range:.1f}km", "#e2ecf7"))
-        strip.addWidget(self._spec_box("TURN", f"{info.turn_rate:.1f}°", "#f5c542"))
+        strip.addWidget(self._spec_box("HEALTH", f"{info.health}" if info.health else "TBD", "#22c55e"))
+        strip.addWidget(self._spec_box("SPEED", f"{info.top_speed_ab}" if info.top_speed_ab else "TBD", "#38e8ff"))
+        strip.addWidget(self._spec_box("RADAR", f"{info.radar_range:.1f}km" if info.radar_range else "TBD", "#e2ecf7"))
+        strip.addWidget(self._spec_box("TURN", f"{info.turn_rate:.1f}°" if info.turn_rate else "TBD", "#f5c542"))
         root.addLayout(strip)
 
     @staticmethod
@@ -196,7 +227,9 @@ class _CatalogGridCard(HudCornerFrame):
         return box
 
     def set_selected(self, selected: bool) -> None:
-        self.set_accent("#22d3ee" if selected else ("#1f5c6e" if self._owned else "#182c3a"))
+        self.set_accent(
+            "#22d3ee" if selected else ("#f59e0b" if self._upcoming else ("#1f5c6e" if self._owned else "#182c3a"))
+        )
         if selected:
             self.setObjectName("AircraftCardSelected")
         else:

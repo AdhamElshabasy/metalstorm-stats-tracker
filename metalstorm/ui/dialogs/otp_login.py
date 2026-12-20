@@ -155,7 +155,7 @@ class OtpLoginDialog(QDialog):
 
         op_btn_row.addStretch()
 
-        self.verify_btn = QPushButton("Verify & Login")
+        self.verify_btn = QPushButton("Verify && Login")
         self.verify_btn.setObjectName("PrimaryButton")
         self.verify_btn.setAutoDefault(False)
         self.verify_btn.setDefault(False)

@@ -38,6 +38,9 @@ class AircraftInfo:
     stats: Dict[str, Any] = field(default_factory=dict)
     weapons: Dict[str, Any] = field(default_factory=dict)
     image_path: Optional[Path] = None
+    upcoming: bool = False
+    release_note: str = ""
+    abilities: Dict[str, str] = field(default_factory=dict)
 
     @property
     def full_name(self) -> str:
@@ -112,6 +115,7 @@ FAMILY_TO_VEHICLE_CONFIG: Dict[str, str] = {
     "family:kf21": "aircraft:kf21",
     "family:f20": "aircraft:f20",
     "family:lightning": "aircraft:lightning",
+    "family:yf23": "aircraft:f23",
 }
 
 
@@ -161,6 +165,7 @@ _RAW_AIRCRAFT = {
     "family:kf21": ("KF-21", "Boramae", "Medium Fighter", "jet-kf21-icon-solid.png", "special-isolated-drawFire-small"),
     "family:f20": ("F-20", "Tigershark", "Light Fighter", "jet-f20-icon-solid.png", "special-isolated-f20-small"),
     "family:lightning": ("Lightning", "F.53", "Interceptor", "jet-lightning-icon-solid.png", "special-isolated-lightning-small"),
+    "family:yf23": ("YF-23", "Black Widow", "Interceptor", "jet-f23-icon-solid.png", "special-isolated-missileRedirect-small"),
 }
 
 
@@ -218,6 +223,9 @@ def _build_catalog() -> Dict[str, AircraftInfo]:
             stats=dict(spec.get("stats") or {}),
             weapons=dict(spec.get("weapons") or {}),
             image_path=img_path,
+            upcoming=bool(spec.get("upcoming", False)),
+            release_note=str(spec.get("release_note") or ""),
+            abilities=dict(spec.get("abilities") or {}),
         )
 
     return catalog

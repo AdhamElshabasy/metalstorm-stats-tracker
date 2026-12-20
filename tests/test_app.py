@@ -66,7 +66,17 @@ class TestMetalstormApp(unittest.TestCase):
         self.assertGreater(pm.width(), 100)
 
         with_images = [p for p in all_planes if p.image_path is not None]
-        self.assertGreaterEqual(len(with_images), 45)
+        self.assertGreaterEqual(len(with_images), 46)
+
+        yf23 = get_aircraft_info("family:yf23")
+        self.assertEqual(yf23.full_name, "YF-23 Black Widow")
+        self.assertEqual(yf23.role, "Interceptor")
+        self.assertEqual(yf23.hangar_level, 19)
+        self.assertTrue(yf23.upcoming)
+        self.assertIsNotNone(yf23.image_path)
+        yf23_pm = load_plane_pixmap(yf23.image_path)
+        self.assertIsNotNone(yf23_pm)
+        self.assertFalse(yf23_pm.isNull())
 
         unknown = get_aircraft_info("family:future-x99")
         self.assertEqual(unknown.name, "FUTURE X99")

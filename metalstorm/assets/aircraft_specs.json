@@ -3707,5 +3707,98 @@
       "rockets": []
     },
     "image_file": "su57.webp"
+  },
+  "family:yf23": {
+    "family_id": "family:yf23",
+    "vehicle_config_id": "aircraft:f23",
+    "name": "YF-23 Black Widow",
+    "role": "Interceptor",
+    "hangar_level": 19,
+    "difficulty": 4,
+    "upcoming": true,
+    "release_note": "Black Market Event · Dec 23",
+    "ratings": {
+      "durability": 2,
+      "speed": 4,
+      "agility": 2
+    },
+    "traits": [
+      "Delta Wing",
+      "Stealth",
+      "Cruising Altitude"
+    ],
+    "abilities": {
+      "special": "Missile Redirect",
+      "passive": "Advanced RWR"
+    },
+    "stats": {
+      "health": null,
+      "topSpeed": null,
+      "topSpeedAfterburner": null,
+      "climbSpeed": null,
+      "acceleration": null,
+      "accelerationAfterburner": null,
+      "turnRate": null,
+      "turnRateHighSpeed": null,
+      "optimalTurningSpeed": 972,
+      "rollRate": null,
+      "stallSpeed": 342,
+      "afterburnerFuel": null,
+      "flareCount": 5,
+      "flareCooldown": 5,
+      "flareDuration": 1.5,
+      "detectionRange": null,
+      "radarRange": null,
+      "radarCone": null,
+      "lockWarningRange": 8.0,
+      "missileWarningRange": 8.0,
+      "fuelRegenerationTime": null,
+      "turnResponsiveness": 5
+    },
+    "weapons": {
+      "cannons": [
+        {
+          "type": "Assault",
+          "maxDamage": null,
+          "idealRange": null,
+          "reticleRange": null,
+          "spinupTime": null,
+          "spread": "low",
+          "overheatTime": null,
+          "ammo": "∞",
+          "armorPiercing": "none"
+        }
+      ],
+      "missiles": [
+        {
+          "guidance": "Heat-seeking",
+          "rangeType": "Short range",
+          "rangeValue": null,
+          "quantity": 2,
+          "damage": null,
+          "speed": null,
+          "turnRate": null,
+          "lockAngle": null,
+          "lockTime": 1.3,
+          "blastRadius": null,
+          "rateOfFire": null
+        },
+        {
+          "guidance": "Radar",
+          "rangeType": "Long range",
+          "rangeValue": null,
+          "quantity": 6,
+          "damage": null,
+          "speed": null,
+          "turnRate": null,
+          "lockAngle": null,
+          "lockTime": 1.8,
+          "blastRadius": null,
+          "rateOfFire": null
+        }
+      ],
+      "rockets": []
+    },
+    "image_file": "yf23.webp"
   }
 }

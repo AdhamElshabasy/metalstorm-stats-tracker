@@ -258,7 +258,7 @@ class MetalstormTrackerWindow(QMainWindow):
         self.tabs.addTab(self.fleet_view, "Your Fleet")
         self.tabs.addTab(self.catalog_view, f"All Aircraft ({len(AIRCRAFT_CATALOG)})")
         self.tabs.addTab(self.career_cards_view, "Career Cards")
-        self.tabs.addTab(self.analytics_view, "History & Analytics")
+        self.tabs.addTab(self.analytics_view, "History && Analytics")
         self.tabs.addTab(self.compare_view, "Compare")
         self.tabs.addTab(self._build_career_table_tab(), "All Stats (Table)")
         self.tabs.addTab(self._build_raw_tab(), "Raw JSON")

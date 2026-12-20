@@ -144,17 +144,22 @@ class AircraftThumbnail(QLabel):
 
 
 class FormPipsWidget(QWidget):
-    """Recent 20-match win/loss form pip bar (emerald wins, crimson losses)."""
+    """Recent 20-match win/loss form pip bar (oldest on left -> latest match on right)."""
 
     def __init__(self, games: Optional[List[bool]] = None, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._games: List[bool] = list(games or [])
         self.setFixedHeight(14)
         self.setMinimumWidth(120)
+        self.setToolTip("Recent matches (oldest on left → latest match on right)")
 
     def set_games(self, games: List[bool]) -> None:
         self._games = list(games or [])
         self.update()
+
+    def chronological_games(self) -> List[bool]:
+        """Return up to 20 games ordered oldest -> newest (Starform API returns newest-first)."""
+        return list(reversed(self._games[:20]))
 
     def paintEvent(self, event: Any) -> None:
         painter = QPainter(self)
@@ -169,7 +174,8 @@ class FormPipsWidget(QWidget):
         gap = 3
         x = 0
         y = (self.height() - pip_h) // 2
-        for won in self._games[:20]:
+        ordered = self.chronological_games()
+        for idx, won in enumerate(ordered):
             rect = QRectF(x, y, pip_w, pip_h)
             if won:
                 grad = QLinearGradient(x, y, x, y + pip_h)
@@ -178,6 +184,10 @@ class FormPipsWidget(QWidget):
                 painter.setBrush(grad)
             else:
                 painter.setBrush(QColor("#4a242d"))
-            painter.setPen(Qt.PenStyle.NoPen)
+            # Subtle bright outline on the rightmost pip to highlight the latest match
+            if idx == len(ordered) - 1:
+                painter.setPen(QPen(QColor("#e9f2fb"), 1.0))
+            else:
+                painter.setPen(Qt.PenStyle.NoPen)
             painter.drawRoundedRect(rect, 2.0, 2.0)
             x += pip_w + gap

@@ -39,7 +39,7 @@ class OtpLoginDialog(QDialog):
 
         self.setWindowTitle("Metalstorm Login — Email OTP")
         self.setModal(True)
-        self.setMinimumSize(460, 310)
+        self.setMinimumSize(500, 400)
         self._build_ui(reason_text)
 
         if auto_send_otp and self.client.email:
@@ -131,14 +131,14 @@ class OtpLoginDialog(QDialog):
         self.otp_input = QLineEdit()
         self.otp_input.setPlaceholderText("Enter code")
         self.otp_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.otp_input.setMinimumHeight(58)
+        self.otp_input.setFixedHeight(58)
         self.otp_input.setStyleSheet(
             "font-size: 22px; font-weight: 700; letter-spacing: 6px; padding: 6px 14px;"
         )
         self.otp_input.returnPressed.connect(self._verify_otp)
         op_layout.addWidget(self.otp_input)
 
-        op_layout.addStretch()
+        op_layout.addSpacing(8)
 
         op_btn_row = QHBoxLayout()
         self.change_email_btn = QPushButton("Change Email")
@@ -172,6 +172,7 @@ class OtpLoginDialog(QDialog):
 
     def _animate_stack_to(self, index: int) -> None:
         self.stack.setCurrentIndex(index)
+        self.adjustSize()
         anim = QPropertyAnimation(self.stack_opacity, b"opacity", self)
         anim.setDuration(240)
         anim.setStartValue(0.0)

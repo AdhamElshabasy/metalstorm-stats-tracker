@@ -428,11 +428,12 @@ class MetalstormClient:
             extra_vc = {
                 k: v
                 for k, v in vehicle_counters.items()
-                if k not in ("pvpMatchesPlayed", "pvpMatchesWon", "pvpMatchesMvp", "mvpCount", "mvps")
+                if k not in ("pvpMatchesPlayed", "pvpMatchesWon", "pvpMvpCount", "pvpMatchesMvp", "mvpCount", "mvps")
             }
 
             mvps_val = int(
-                vehicle_counters.get("pvpMatchesMvp")
+                vehicle_counters.get("pvpMvpCount")
+                or vehicle_counters.get("pvpMatchesMvp")
                 or vehicle_counters.get("mvpCount")
                 or vehicle_counters.get("mvps")
                 or 0

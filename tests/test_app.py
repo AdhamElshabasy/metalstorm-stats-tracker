@@ -206,7 +206,7 @@ class TestMetalstormApp(unittest.TestCase):
                             "aircraft:f22": {
                                 "pvpMatchesPlayed": 120,
                                 "pvpMatchesWon": 84,
-                                "pvpMatchesMvp": 21,
+                                "pvpMvpCount": 21,
                                 "kills": 420,
                             }
                         },
@@ -331,7 +331,14 @@ class TestMetalstormApp(unittest.TestCase):
             client = MetalstormClient(session_path=Path(tmp) / "session.json")
             dlg = OtpLoginDialog(client, auto_send_otp=False)
             self.assertEqual(dlg.stack.currentIndex(), 0)
+            self.assertGreaterEqual(dlg.minimumHeight(), 400)
             self.assertGreaterEqual(dlg.otp_input.minimumHeight(), 56)
+
+            # Verify FormPipsWidget reverses newest-first API list so latest match is on the right
+            from metalstorm.ui.widgets.aircraft_art import FormPipsWidget
+
+            pips = FormPipsWidget([False, True, True, True])
+            self.assertEqual(pips.chronological_games(), [True, True, True, False])
             for btn in (
                 dlg.cancel_btn_1,
                 dlg.send_otp_btn,

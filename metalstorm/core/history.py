@@ -44,7 +44,7 @@ class StatSnapshot:
     def short_time(self) -> str:
         try:
             dt = datetime.fromisoformat(self.timestamp)
-            return dt.strftime("%m/%d ") + dt.strftime("%I:%M %p").lstrip("0")
+            return dt.strftime("%Y-%m-%d %I:%M %p")
         except ValueError:
             return self.timestamp[:16]
 

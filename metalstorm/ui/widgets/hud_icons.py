@@ -223,6 +223,7 @@ class HudCornerFrame(QFrame):
     def __init__(self, accent: str = "#22d3ee", parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._accent = QColor(accent)
+        self.setProperty("hudCorners", True)
 
     def set_accent(self, accent: str) -> None:
         self._accent = QColor(accent)
@@ -231,11 +232,17 @@ class HudCornerFrame(QFrame):
     def paintEvent(self, event: Any) -> None:
         super().paintEvent(event)
         p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
         w, h = self.width(), self.height()
         b = 10.0
-        m = 2.0
-        pen = QPen(QColor(self._accent.red(), self._accent.green(), self._accent.blue(), 175), 1.6)
+        m = 0.75
+        pen = QPen(
+            QColor(self._accent.red(), self._accent.green(), self._accent.blue(), 195),
+            1.6,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.SquareCap,
+            Qt.PenJoinStyle.MiterJoin,
+        )
         p.setPen(pen)
         # Top-left
         p.drawLine(QPointF(m, m), QPointF(m + b, m))

@@ -71,6 +71,13 @@ QFrame#SectionGroupCard {
     border-radius: 10px;
 }
 
+QFrame#AircraftCard[hudCorners="true"],
+QFrame#AircraftCardSelected[hudCorners="true"],
+QFrame#AircraftCardLocked[hudCorners="true"],
+QFrame#SectionGroupCard[hudCorners="true"] {
+    border-radius: 0px;
+}
+
 QFrame#SpecCell {
     background-color: #080e16;
     border: 1px solid #172331;

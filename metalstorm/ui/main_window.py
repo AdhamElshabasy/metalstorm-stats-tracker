@@ -174,11 +174,6 @@ class MetalstormTrackerWindow(QMainWindow):
         self.add_account_btn.clicked.connect(self._add_alt_account)
         h_layout.addWidget(self.add_account_btn)
 
-        self.account_combo = QComboBox()
-        self.account_combo.setVisible(False)
-        self.account_combo.currentIndexChanged.connect(self._on_account_changed)
-        h_layout.addWidget(self.account_combo)
-
         h_layout.addStretch()
 
         self.session_pill = QLabel("Not logged in")
@@ -560,16 +555,6 @@ class MetalstormTrackerWindow(QMainWindow):
                     "wins": acc.total_wins,
                 }
 
-        self.account_combo.blockSignals(True)
-        self.account_combo.clear()
-        for acc_id, acc in accounts.items():
-            self.account_combo.addItem(acc.display_callsign, acc_id)
-        idx = self.account_combo.findData(self.client.selected_account_id)
-        if idx >= 0:
-            self.account_combo.setCurrentIndex(idx)
-        self.account_combo.setVisible(len(accounts) > 1)
-        self.account_combo.blockSignals(False)
-
         self._render_current_account()
         acc = self._current_account()
         if acc:
@@ -721,7 +706,6 @@ class MetalstormTrackerWindow(QMainWindow):
 
     def _clear_displayed_data(self) -> None:
         self.pilot_badge.setText("NOT SIGNED IN")
-        self.account_combo.setVisible(False)
         self.fleet_view.set_account(None)
         self.catalog_view.set_account(None)
         self.career_cards_view.set_account(None)
@@ -782,13 +766,6 @@ class MetalstormTrackerWindow(QMainWindow):
         if self.accounts:
             return next(iter(self.accounts.values()))
         return None
-
-    def _on_account_changed(self) -> None:
-        acc_id = self.account_combo.currentData()
-        if acc_id:
-            self.client.selected_account_id = acc_id
-            self.client.save_session()
-            self._render_current_account()
 
     def _reset_session_baseline(self) -> None:
         acc = self._current_account()

@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 
 from metalstorm import __version__
 from metalstorm.core.updater import ReleaseInfo, download_release_exe, get_download_directory
+from metalstorm.ui.single_instance import release_active_instance_lock
 from metalstorm.ui.widgets.animations import RadarWidget
 
 
@@ -270,6 +271,8 @@ class UpdateDialog(QDialog):
 
     def _finish_continue(self) -> None:
         if self.downloaded_path and self.downloaded_path.exists():
+            # Release our single-instance lock before spawning the new .exe in the same folder
+            release_active_instance_lock()
             try:
                 creationflags = getattr(subprocess, "DETACHED_PROCESS", 0)
                 subprocess.Popen([str(self.downloaded_path)], creationflags=creationflags)

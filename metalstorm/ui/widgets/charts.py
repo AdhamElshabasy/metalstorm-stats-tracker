@@ -6,7 +6,7 @@ import math
 from typing import Any, List, Optional, Tuple
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 
@@ -114,15 +114,33 @@ class TrendChartWidget(QWidget):
             p.setPen(QPen(self._color, 2.0))
             p.drawEllipse(pt, 4.0, 4.0)
 
-        # X-axis labels (up to 6 evenly spaced)
+        # X-axis labels (up to 6 evenly spaced, dynamically sized & non-overlapping)
         p.setPen(QColor("#8aa2b8"))
+        fm = QFontMetrics(grid_font)
         step = max(1, (n - 1) // 5) if n > 1 else 1
-        shown = set(range(0, n, step))
-        shown.add(n - 1)
-        for idx in sorted(shown):
+        shown = sorted(set(range(0, n, step)) | {n - 1})
+
+        # Compute clamped label rect for each candidate index
+        def _label_rect(idx: int) -> Tuple[float, float, str]:
             lbl = self._points[idx][0]
-            x = coords[idx].x()
-            p.drawText(QRectF(x - 44, pad_t + plot_h + 6, 88, 20), Qt.AlignmentFlag.AlignCenter, lbl)
+            lbl_w = float(fm.horizontalAdvance(lbl) + 10)
+            rx = max(4.0, min(w - lbl_w - 4.0, coords[idx].x() - lbl_w / 2.0))
+            return rx, lbl_w, lbl
+
+        last_rx, last_w, last_lbl = _label_rect(shown[-1])
+        prev_right = -1e9
+        for i, idx in enumerate(shown):
+            rx, lbl_w, lbl = _label_rect(idx)
+            is_last = i == len(shown) - 1
+            if not is_last:
+                if rx < prev_right + 6.0:
+                    continue
+                if rx + lbl_w + 6.0 > last_rx:
+                    continue
+            elif rx < prev_right + 6.0 and len(shown) > 1:
+                continue
+            p.drawText(QRectF(rx, pad_t + plot_h + 6, lbl_w, 20), Qt.AlignmentFlag.AlignCenter, lbl)
+            prev_right = rx + lbl_w
 
 
 class RadarCompareChart(QWidget):

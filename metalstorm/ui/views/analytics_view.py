@@ -167,7 +167,9 @@ class AnalyticsView(QWidget):
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.verticalHeader().setVisible(False)
         th = self.table.horizontalHeader()
-        for col in range(8):
+        th.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
+        self.table.setColumnWidth(0, 195)
+        for col in range(1, 8):
             th.setSectionResizeMode(col, QHeaderView.ResizeMode.Stretch)
         root.addWidget(self.table, stretch=1)
 
@@ -293,8 +295,7 @@ class AnalyticsView(QWidget):
             ]
             for col, (txt, skey, color) in enumerate(vals):
                 item = SortableItem(txt, skey)
-                if col > 0:
-                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 if color:
                     item.setForeground(QColor(color))
                 self.table.setItem(row_idx, col, item)
@@ -302,11 +303,13 @@ class AnalyticsView(QWidget):
     def _confirm_clear(self) -> None:
         if not self._store or not self._account:
             return
-        reply = QMessageBox.question(
+        reply = QMessageBox.warning(
             self,
-            "Clear Account History",
-            "Delete all recorded progression snapshots for this account?",
+            "Warning — Delete History Forever",
+            "All recorded progression history for this account will be deleted forever and cannot be recovered.\n\n"
+            "Are you sure you want to permanently delete it?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
         )
         if reply == QMessageBox.StandardButton.Yes:
             self._store.clear_account(self._account.account_id)

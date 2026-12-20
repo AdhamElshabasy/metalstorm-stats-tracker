@@ -302,9 +302,16 @@ class TestMetalstormApp(unittest.TestCase):
             self.assertEqual(win.settings.get("analytics_range"), "30D")
             self.assertEqual(HistoryStore.MAX_SNAPSHOTS, 10_000)
 
+            # Verify uniform zero-padded year + 12h timestamp formatting on snapshots
+            from metalstorm.core.history import StatSnapshot
+
+            am_snap = StatSnapshot("2026-04-05T07:09:03", "acc-123", "Mav", 500, 500, 50, 30, 5, 60.0, 4, 10, {})
+            pm_snap = StatSnapshot("2026-12-20T19:05:00", "acc-123", "Mav", 500, 500, 50, 30, 5, 60.0, 4, 10, {})
+            self.assertEqual(am_snap.short_time, "2026-04-05 07:09 AM")
+            self.assertEqual(pm_snap.short_time, "2026-12-20 07:05 PM")
+
             # Verify range filtering (1D / 7D / 30D / 90D / All) with baseline snapshot
             now_dt = datetime.now()
-            from metalstorm.core.history import StatSnapshot
 
             win.history_store.snapshots = [
                 StatSnapshot((now_dt - timedelta(days=45)).isoformat(timespec="seconds"), "acc-123", "Mav", 500, 500, 50, 30, 5, 60.0, 4, 10, {}),
@@ -509,6 +516,45 @@ class TestMetalstormApp(unittest.TestCase):
             self.assertEqual(mgr.list_slots(), [0])
             self.assertTrue((base / "session.json").exists())
             self.assertFalse((base / "session_1.json").exists())
+
+    def test_single_instance_guard_per_data_dir_and_handoff(self) -> None:
+        from metalstorm.ui.single_instance import SingleInstanceGuard, release_active_instance_lock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dir_a = Path(tmp) / "folder_a" / "data"
+            dir_b = Path(tmp) / "folder_b" / "data"
+
+            primary = SingleInstanceGuard(dir_a)
+            secondary = SingleInstanceGuard(dir_a)
+            other_folder = SingleInstanceGuard(dir_b)
+            try:
+                # Primary acquires lock for folder_a
+                self.assertTrue(primary.acquire(timeout_ms=50))
+                activated = []
+                self.assertTrue(primary.start_server(lambda: activated.append(True)))
+
+                # Second instance in the same folder is blocked and notifies primary
+                self.assertFalse(secondary.acquire(timeout_ms=50))
+                self.assertTrue(secondary.notify_existing(timeout_ms=500))
+                self.assertTrue(primary._server.waitForNewConnection(500))
+                primary._handle_connection()
+                self.assertTrue(len(activated) >= 1)
+
+                # Separate folder is allowed independently
+                self.assertTrue(other_folder.acquire(timeout_ms=50))
+                other_folder.release()
+
+                # Releasing the active lock (as updater Continue does) lets a new instance acquire immediately
+                release_active_instance_lock()
+                replacement = SingleInstanceGuard(dir_a)
+                try:
+                    self.assertTrue(replacement.acquire(timeout_ms=50))
+                finally:
+                    replacement.release()
+            finally:
+                secondary.release()
+                primary.release()
+                other_folder.release()
 
 
 if __name__ == "__main__":

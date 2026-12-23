@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Callable, List, Optional
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -294,7 +294,11 @@ class FleetView(QWidget):
         self._view_mode: str = saved_mode if saved_mode in ("list", "cards") else "cards"
         self._on_view_mode_changed = on_view_mode_changed
         self._items: List[QWidget] = []
+        self._card_grid: Optional[QGridLayout] = None
         self._card_cols: int = 2
+        self._responsive_timer = QTimer(self)
+        self._responsive_timer.setSingleShot(True)
+        self._responsive_timer.timeout.connect(self._sync_responsive_card_cols)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)
@@ -368,6 +372,7 @@ class FleetView(QWidget):
         self._list_layout.setSpacing(8)
         self._list_layout.addStretch()
         self._left_scroll.setWidget(self._list_host)
+        self._left_scroll.installEventFilter(self)
 
         self.inspector = AircraftInspectorPanel()
 
@@ -389,9 +394,44 @@ class FleetView(QWidget):
             self._settings.set("fleet_sort_by", self.sort_combo.currentText())
         self._render_items()
 
+    def _two_col_min_width(self) -> int:
+        if not self._items:
+            return 780
+        max_card_min = max(w.minimumSizeHint().width() for w in self._items)
+        # 2 cards + grid spacing (10) + right margin (8) + scrollbar (12) + 8px safety buffer
+        return max(740, max_card_min * 2 + 38)
+
     def _desired_card_cols(self) -> int:
-        vp_w = self._left_scroll.viewport().width()
-        return 2 if vp_w >= 680 else 1
+        # Use the outer QScrollArea width (unaffected by vertical scrollbar show/hide)
+        w = self._left_scroll.width()
+        if w <= 100:
+            sizes = self.splitter.sizes()
+            if sizes and sizes[0] > 100:
+                w = sizes[0]
+            else:
+                return self._card_cols
+        min_2col = self._two_col_min_width()
+        # Hysteresis band (+24px) prevents any oscillation around the exact breakpoint
+        if self._card_cols == 2:
+            return 1 if w < min_2col else 2
+        return 2 if w >= (min_2col + 24) else 1
+
+    def _schedule_responsive_sync(self) -> None:
+        if self._view_mode == "cards" and not self._responsive_timer.isActive():
+            self._responsive_timer.start(0)
+
+    def _relayout_cards(self, cols: int) -> None:
+        if self._card_grid is None or not self._items:
+            self._render_items()
+            return
+        self._list_host.setUpdatesEnabled(False)
+        try:
+            for card in self._items:
+                self._card_grid.removeWidget(card)
+            for idx, card in enumerate(self._items):
+                self._card_grid.addWidget(card, idx // cols, idx % cols)
+        finally:
+            self._list_host.setUpdatesEnabled(True)
 
     def _sync_responsive_card_cols(self) -> None:
         if self._view_mode != "cards":
@@ -399,16 +439,25 @@ class FleetView(QWidget):
         desired = self._desired_card_cols()
         if desired != self._card_cols:
             self._card_cols = desired
-            self._render_items()
+            self._relayout_cards(desired)
+
+    def eventFilter(self, obj, event) -> bool:
+        if obj is self._left_scroll and event.type() == QEvent.Type.Resize:
+            self._schedule_responsive_sync()
+        return super().eventFilter(obj, event)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._schedule_responsive_sync()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        self._sync_responsive_card_cols()
+        self._schedule_responsive_sync()
 
     def _on_splitter_moved(self, _pos: int, _index: int) -> None:
         if self._settings:
             self._settings.set("fleet_splitter_sizes", self.splitter.sizes())
-        self._sync_responsive_card_cols()
+        self._schedule_responsive_sync()
 
     def set_view_mode(self, mode: str) -> None:
         if mode not in ("list", "cards"):
@@ -449,6 +498,7 @@ class FleetView(QWidget):
             if w is not None:
                 w.deleteLater()
         self._items.clear()
+        self._card_grid = None
 
         if not self._account or not self._account.aircraft:
             empty = QLabel("Sign in and refresh to view your fleet.")
@@ -509,17 +559,19 @@ class FleetView(QWidget):
             grid = QGridLayout(grid_host)
             grid.setContentsMargins(0, 0, 0, 0)
             grid.setSpacing(10)
-            cols = self._desired_card_cols()
-            self._card_cols = cols
-            for idx, plane in enumerate(planes):
+            self._card_grid = grid
+            for plane in planes:
                 card = _FleetGridCard(
                     plane,
                     is_equipped=(plane.family_id == self._account.equipped_family_id),
                     selected=(plane.family_id == self._selected_family),
                 )
                 card.clicked.connect(self._on_select)
-                grid.addWidget(card, idx // cols, idx % cols)
                 self._items.append(card)
+            cols = self._desired_card_cols()
+            self._card_cols = cols
+            for idx, card in enumerate(self._items):
+                grid.addWidget(card, idx // cols, idx % cols)
             self._list_layout.addWidget(grid_host)
 
         self._list_layout.addStretch()

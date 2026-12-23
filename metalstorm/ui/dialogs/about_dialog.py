@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from metalstorm import __version__
+from metalstorm.core.catalog import AIRCRAFT_CATALOG
 from metalstorm.core.updater import GITHUB_OWNER, GITHUB_REPO
 from metalstorm.ui.widgets.animations import RadarWidget
 from metalstorm.ui.widgets.hud_icons import HudCornerFrame
@@ -77,7 +78,7 @@ class AboutDialog(QDialog):
         desc = QLabel(
             "An open-source, 100% offline Windows desktop companion for Metalstorm "
             "(playmetalstorm.com) featuring live stats tracking, multi-account sessions, "
-            "progression analytics, and a 45-aircraft hangar & comparison suite."
+            f"progression analytics, and a {len(AIRCRAFT_CATALOG)}-aircraft hangar & comparison suite."
         )
         desc.setWordWrap(True)
         desc.setStyleSheet("font-size: 13px; color: #c8dced;")

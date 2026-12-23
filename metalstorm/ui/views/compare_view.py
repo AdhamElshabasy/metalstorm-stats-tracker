@@ -191,7 +191,6 @@ class _ComparePlaneColumn(HudCornerFrame):
         self.art.set_aircraft(
             info.image_path,
             info.full_name,
-            badge_text="UPCOMING" if info.upcoming else "",
         )
         self.name_lbl.setText(info.full_name.upper())
         own_txt = f"  •  OWNED LV.{owned_level}" if owned_level is not None else f"  •  HANGAR LV.{info.hangar_level}"
@@ -228,7 +227,7 @@ class _ComparePlaneColumn(HudCornerFrame):
             if w is not None:
                 w.deleteLater()
 
-        na = "TBD" if self._info.upcoming else "—"
+        na = "—"
 
         def _fmt(val, suffix: str = "") -> str:
             return f"{val}{suffix}" if val is not None else na

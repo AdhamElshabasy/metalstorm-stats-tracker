@@ -100,7 +100,7 @@ QLabel#Eyebrow {
     text-transform: uppercase;
 }
 
-QLabel#PilotBadge {
+QComboBox#PilotBadge {
     font-family: "Segoe UI", Arial, sans-serif;
     font-size: 13px;
     font-weight: 700;
@@ -109,6 +109,30 @@ QLabel#PilotBadge {
     border: 1px solid #235066;
     border-radius: 6px;
     padding: 5px 11px;
+}
+
+QComboBox#PilotBadge:hover {
+    background-color: #102638;
+    border-color: #3a84a8;
+}
+
+QComboBox#PilotBadge:focus {
+    border-color: #5ad9ff;
+}
+
+QComboBox#PilotBadge::drop-down {
+    border: none;
+    width: 22px;
+}
+
+QComboBox#PilotBadge QAbstractItemView {
+    background-color: #0a1520;
+    color: #dce9f5;
+    selection-background-color: #11435a;
+    selection-color: #6ee2ff;
+    border: 1px solid #235066;
+    padding: 4px;
+    outline: none;
 }
 
 QLabel#SessionPillActive {
@@ -229,17 +253,6 @@ QLabel#ChipLocked {
     color: #9fb3c8;
     background-color: #0d1520;
     border: 1px solid #233345;
-    border-radius: 4px;
-    padding: 2px 7px;
-}
-
-QLabel#ChipUpcoming {
-    font-family: "Segoe UI", Arial, sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    color: #fcd34d;
-    background-color: #261a06;
-    border: 1px solid #d97706;
     border-radius: 4px;
     padding: 2px 7px;
 }

@@ -107,9 +107,6 @@ class AircraftInspectorPanel(QFrame):
         if owned is not None:
             self._status_chip.setText(f"OWNED  •  LV.{owned.plane_level}")
             self._status_chip.setObjectName("ChipOwned")
-        elif info.upcoming:
-            self._status_chip.setText("UPCOMING")
-            self._status_chip.setObjectName("ChipUpcoming")
         else:
             self._status_chip.setText("LOCKED")
             self._status_chip.setObjectName("ChipLocked")
@@ -119,7 +116,6 @@ class AircraftInspectorPanel(QFrame):
         self._art.set_aircraft(
             info.image_path,
             info.full_name,
-            badge_text="UPCOMING" if info.upcoming else "",
         )
 
         # Clear previous dynamic details
@@ -129,18 +125,6 @@ class AircraftInspectorPanel(QFrame):
             if w is not None:
                 w.deleteLater()
 
-        # 0. Upcoming release banner (if upcoming)
-        if info.upcoming:
-            note_txt = f"UPCOMING AIRCRAFT  •  {info.release_note}" if info.release_note else "UPCOMING AIRCRAFT"
-            banner = QLabel(f"{note_txt}\nUnconfirmed stats are marked TBD until release.")
-            banner.setWordWrap(True)
-            banner.setStyleSheet(
-                "font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; font-weight: 600;"
-                "color: #fcd34d; background-color: #261a06; border: 1px solid #b45309;"
-                "border-radius: 6px; padding: 8px 10px;"
-            )
-            self._details_layout.addWidget(banner)
-
         # 1. Pilot Live Stats (if owned)
         if owned is not None:
             self._add_section_header("PILOT SERVICE RECORD")
@@ -148,11 +132,15 @@ class AircraftInspectorPanel(QFrame):
             grid.setSpacing(6)
             recent_wr = owned.recent_win_rate_pct
             recent_str = f"{recent_wr:.0f}%" if recent_wr is not None else "—"
+            losses = max(0, owned.matches_played - owned.matches_won)
             pilot_cells = [
                 ("Trophies", f"{owned.trophy_count:,}", "#f0b429"),
                 ("Peak Trophies", f"{owned.highest_trophy_count:,}", "#e9f2fb"),
+                ("MVPs", f"{owned.mvps:,}", "#f43f8e"),
                 ("Matches", f"{owned.matches_played:,}", "#e9f2fb"),
+                ("Wins", f"{owned.matches_won:,}", "#4ade80"),
                 ("Win Rate", f"{owned.win_rate_pct:.1f}%", "#4ade80" if owned.win_rate_pct >= 50 else "#e9f2fb"),
+                ("Losses", f"{losses:,}", "#f87171" if losses > 0 else "#94a7bd"),
                 ("Last 20 WR", recent_str, "#5ad9ff"),
                 ("Last Flown", owned.last_flown_str, "#94a7bd"),
             ]
@@ -188,7 +176,7 @@ class AircraftInspectorPanel(QFrame):
             tw.setLayout(traits_row)
             self._details_layout.addWidget(tw)
 
-        # 2.5 Abilities (when available, e.g. upcoming aircraft)
+        # 2.5 Abilities (when available)
         if info.abilities:
             self._add_section_header("SPECIAL & PASSIVE ABILITIES")
             for kind, ab_name in info.abilities.items():
@@ -204,7 +192,7 @@ class AircraftInspectorPanel(QFrame):
         if info.stats:
             self._add_section_header("FLIGHT TELEMETRY & SPECS")
             s = info.stats
-            na = "TBD" if info.upcoming else "—"
+            na = "—"
 
             def _fmt(val: Any, suffix: str = "") -> str:
                 return f"{val}{suffix}" if val is not None else na
@@ -232,7 +220,7 @@ class AircraftInspectorPanel(QFrame):
         # 4. Weapons Loadout
         weapons = info.weapons or {}
         weapon_lines: List[str] = []
-        na = "TBD" if info.upcoming else "—"
+        na = "—"
         for c in weapons.get("cannons") or []:
             dps = f"{c['maxDamage']} DPS" if c.get("maxDamage") is not None else f"{na} DPS"
             rng = f"{c['idealRange']} km" if c.get("idealRange") is not None else na

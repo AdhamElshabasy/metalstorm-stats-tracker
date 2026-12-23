@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -17,6 +18,13 @@ from PyQt6.QtWidgets import (
 
 from metalstorm.core.catalog import AircraftInfo, get_all_aircraft
 from metalstorm.core.models import AccountStats
+from metalstorm.core.ranks import (
+    PILOT_RANKS,
+    TOTAL_XP_TO_AIR_MARSHAL,
+    PilotRank,
+    PilotRankProgress,
+    compute_pilot_rank_progress,
+)
 from metalstorm.core.settings import SettingsStore
 from metalstorm.ui.widgets.aircraft_art import AircraftThumbnail
 from metalstorm.ui.widgets.hud_icons import (
@@ -83,6 +91,80 @@ class _UnlockPreviewCard(QFrame):
         layout.addWidget(badge)
 
 
+class _PilotRankTile(QFrame):
+    """Compact cyber-HUD card representing one of the 21 Metalstorm Pilot Ranks."""
+
+    def __init__(
+        self,
+        rank: PilotRank,
+        state: str,  # "completed", "current", or "locked"
+        parent: Optional[QWidget] = None,
+    ) -> None:
+        super().__init__(parent)
+        self.rank = rank
+        self.state = state
+
+        if state == "current":
+            self.setStyleSheet(
+                "QFrame { background-color: #102233; border: 1.5px solid #22d3ee; border-radius: 7px; }"
+            )
+            num_col = "#22d3ee"
+            name_col = "#f8fbff"
+            sub_col = "#a8d8ec"
+        elif state == "completed":
+            self.setStyleSheet(
+                "QFrame { background-color: #091815; border: 1px solid #1b5239; border-radius: 7px; }"
+            )
+            num_col = "#5eeaa0"
+            name_col = "#e2f5eb"
+            sub_col = "#84b59d"
+        else:
+            self.setStyleSheet(
+                "QFrame { background-color: #080e16; border: 1px solid #172331; border-radius: 7px; }"
+            )
+            num_col = "#5f778f"
+            name_col = "#a4b8cc"
+            sub_col = "#6d8399"
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(10, 8, 10, 8)
+        lay.setSpacing(4)
+
+        top = QHBoxLayout()
+        top.setSpacing(6)
+        idx_lbl = QLabel(f"#{rank.index + 1:02d}")
+        idx_lbl.setStyleSheet(
+            f"font-family: 'Cascadia Code', Consolas, monospace; font-size: 11px; font-weight: 700; color: {num_col};"
+        )
+        top.addWidget(idx_lbl)
+
+        name_lbl = QLabel(rank.name.upper())
+        name_lbl.setStyleSheet(f"font-size: 12.5px; font-weight: 700; color: {name_col}; letter-spacing: 0.4px;")
+        top.addWidget(name_lbl, stretch=1)
+
+        if state == "current":
+            badge = QLabel("CURRENT")
+            badge.setObjectName("ChipGold")
+            top.addWidget(badge)
+        elif state == "completed":
+            badge = QLabel("UNLOCKED")
+            badge.setObjectName("ChipOwned")
+            top.addWidget(badge)
+        else:
+            badge = QLabel(rank.level_range_label.upper())
+            badge.setObjectName("ChipLocked")
+            top.addWidget(badge)
+        lay.addLayout(top)
+
+        if rank.max_level is None:
+            xp_txt = f"{rank.level_range_label}  •  {rank.xp_start:,}+ XP  •  MAX RANK"
+        else:
+            xp_txt = f"{rank.level_range_label}  •  {rank.xp_start:,} XP  •  +{rank.xp_to_next:,} to next"
+        meta = QLabel(xp_txt)
+        meta.setStyleSheet(f"font-size: 11px; font-weight: 600; color: {sub_col};")
+        lay.addWidget(meta)
+
+
 class CareerCardsView(QWidget):
     """Card-based futuristic display of all career stats with vector logos and mode filter pills."""
 
@@ -129,7 +211,7 @@ class CareerCardsView(QWidget):
         self._account = account
         saved_filter = str(self._settings.get("career_active_filter", "ALL")) if self._settings else "ALL"
         if account is not None:
-            valid = {"ALL"} | set(account.grouped_career_cards().keys())
+            valid = {"ALL", "Pilot Ranks"} | set(account.grouped_career_cards().keys())
             self._active_filter = saved_filter if saved_filter in valid else "ALL"
         else:
             self._active_filter = "ALL"
@@ -148,7 +230,7 @@ class CareerCardsView(QWidget):
             return
 
         groups = self._account.grouped_career_cards()
-        keys = ["ALL"] + list(groups.keys())
+        keys = ["ALL", "Pilot Ranks"] + list(groups.keys())
         for key in keys:
             short = self._short_pill_label(key)
             btn = QPushButton(short)
@@ -163,6 +245,8 @@ class CareerCardsView(QWidget):
     def _short_pill_label(title: str) -> str:
         if title == "ALL":
             return "All"
+        if title == "Pilot Ranks":
+            return "Ranks"
         low = title.lower()
         if "deathmatch" in low:
             return "TDM"
@@ -210,6 +294,11 @@ class CareerCardsView(QWidget):
             self._layout.addWidget(empty)
             self._layout.addStretch()
             return
+
+        # Pilot Ranks & Levels progression at the top (shown in ALL, Pilot Ranks, or Hangar & Progression filter)
+        if self._active_filter in ("ALL", "Pilot Ranks", "Hangar & Progression"):
+            progress = compute_pilot_rank_progress(self._account.xp, self._account.pilot_level)
+            self._layout.addWidget(self._build_pilot_ranks_section(progress))
 
         groups = self._account.grouped_career_cards()
         for group_title, entries in groups.items():
@@ -278,6 +367,139 @@ class CareerCardsView(QWidget):
         for idx, (label, value) in enumerate(entries):
             grid.addWidget(_StatTile(label, value), idx // cols, idx % cols)
 
+        layout.addLayout(grid)
+        return card
+
+    def _build_pilot_ranks_section(self, progress: PilotRankProgress) -> QFrame:
+        card = HudCornerFrame(accent="#22d3ee")
+        card.setObjectName("SectionGroupCard")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(16, 14, 16, 16)
+        layout.setSpacing(12)
+
+        # Header row
+        hdr_row = QHBoxLayout()
+        hdr_row.setSpacing(10)
+        hdr_row.addWidget(HudIcon("star", color="#f5c542", size=28, with_box=True))
+
+        hdr = QLabel("PILOT RANKS & LEVELS")
+        hdr.setObjectName("SectionHeader")
+        hdr.setStyleSheet(
+            "font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; font-weight: 700;"
+            "color: #22d3ee; letter-spacing: 1.2px;"
+        )
+        hdr_row.addWidget(hdr)
+        hdr_row.addStretch()
+
+        rank_chip = QLabel(progress.rank.name.upper())
+        rank_chip.setObjectName("ChipGold")
+        hdr_row.addWidget(rank_chip)
+
+        if progress.level is not None:
+            lvl_prefix = "~LV." if progress.level_is_estimated else "LV."
+            lvl_chip = QLabel(f"{lvl_prefix} {progress.level}")
+            lvl_chip.setObjectName("ChipAccent")
+            hdr_row.addWidget(lvl_chip)
+
+        if progress.xp is not None:
+            xp_chip = QLabel(f"{progress.xp:,} XP")
+            xp_chip.setObjectName("Chip")
+            hdr_row.addWidget(xp_chip)
+
+        layout.addLayout(hdr_row)
+
+        # Current Rank XP Progress Panel
+        prog_box = QFrame()
+        prog_box.setObjectName("SpecCell")
+        pb_lay = QVBoxLayout(prog_box)
+        pb_lay.setContentsMargins(14, 11, 14, 11)
+        pb_lay.setSpacing(8)
+
+        top_meta = QHBoxLayout()
+        top_meta.setSpacing(8)
+        cur_lbl = QLabel(
+            f"RANK {progress.rank.index + 1} / {len(PILOT_RANKS)}  •  "
+            f"{progress.rank.name.upper()} ({progress.rank.level_range_label})"
+        )
+        cur_lbl.setStyleSheet("font-size: 13px; font-weight: 700; color: #f4f8fc;")
+        top_meta.addWidget(cur_lbl)
+        top_meta.addStretch()
+
+        if progress.next_rank is not None:
+            if progress.xp is not None:
+                next_txt = (
+                    f"NEXT: {progress.next_rank.name.upper()} (Lv.{progress.next_rank.min_level})  •  "
+                    f"{progress.xp_remaining_to_next:,} XP TO GO"
+                )
+            else:
+                next_txt = f"NEXT: {progress.next_rank.name.upper()} (Lv.{progress.next_rank.min_level})"
+            next_col = "#6ee2ff"
+        else:
+            next_txt = "MAXIMUM PILOT RANK ACHIEVED  •  AIR MARSHAL"
+            next_col = "#fcd34d"
+        next_lbl = QLabel(next_txt)
+        next_lbl.setStyleSheet(f"font-size: 12px; font-weight: 700; color: {next_col};")
+        top_meta.addWidget(next_lbl)
+        pb_lay.addLayout(top_meta)
+
+        xp_bar = QProgressBar()
+        xp_bar.setRange(0, 1000)
+        xp_bar.setValue(int(round(progress.rank_progress_pct * 10)))
+        xp_bar.setFixedHeight(22)
+        if progress.next_rank is None:
+            xp_bar.setFormat(
+                f"MAX RANK  •  {progress.xp:,} XP" if progress.xp is not None else "MAX RANK  •  AIR MARSHAL"
+            )
+        elif progress.xp is not None:
+            xp_bar.setFormat(
+                f"{progress.xp_into_rank:,} / {progress.xp_for_next_rank:,} XP  ({progress.rank_progress_pct:.1f}%)"
+            )
+        else:
+            xp_bar.setFormat(f"{progress.rank_progress_pct:.0f}% through {progress.rank.name}")
+        pb_lay.addWidget(xp_bar)
+
+        # Secondary line: overall road to Air Marshal (Lv.200)
+        am_row = QHBoxLayout()
+        am_row.setSpacing(8)
+        if progress.xp is not None:
+            am_left = QLabel(
+                f"ROAD TO AIR MARSHAL (LV.200):  {progress.xp:,} / {TOTAL_XP_TO_AIR_MARSHAL:,} XP  "
+                f"({progress.air_marshal_progress_pct:.1f}%)"
+            )
+            am_right_txt = (
+                f"{progress.xp_remaining_to_air_marshal:,} XP remaining"
+                if progress.xp_remaining_to_air_marshal > 0
+                else "Lv.200+ Air Marshal Unlocked"
+            )
+        else:
+            am_left = QLabel(f"ROAD TO AIR MARSHAL (LV.200):  {TOTAL_XP_TO_AIR_MARSHAL:,} TOTAL XP")
+            am_right_txt = (
+                f"~{progress.xp_remaining_to_air_marshal:,} XP from rank start"
+                if progress.xp_remaining_to_air_marshal > 0
+                else "Lv.200+ Air Marshal Unlocked"
+            )
+        am_left.setStyleSheet("font-size: 11.5px; font-weight: 600; color: #9fb3c8;")
+        am_right = QLabel(am_right_txt)
+        am_right.setStyleSheet("font-size: 11.5px; font-weight: 600; color: #f5c542;")
+        am_row.addWidget(am_left)
+        am_row.addStretch()
+        am_row.addWidget(am_right)
+        pb_lay.addLayout(am_row)
+
+        layout.addWidget(prog_box)
+
+        # All 21 Pilot Ranks grid (3 columns x 7 rows)
+        grid = QGridLayout()
+        grid.setSpacing(8)
+        cols = 3
+        for idx, rank in enumerate(PILOT_RANKS):
+            if rank.index < progress.rank.index:
+                state = "completed"
+            elif rank.index == progress.rank.index:
+                state = "current"
+            else:
+                state = "locked"
+            grid.addWidget(_PilotRankTile(rank, state=state), idx // cols, idx % cols)
         layout.addLayout(grid)
         return card
 

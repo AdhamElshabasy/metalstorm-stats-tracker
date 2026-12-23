@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from metalstorm.core.catalog import AircraftInfo
+from metalstorm.core.ranks import compute_pilot_rank_progress
 
 
 class MetalstormAPIError(Exception):
@@ -104,6 +105,7 @@ class AccountStats:
     hangar_level: Optional[int] = None
     hangar_points: Optional[int] = None
     xp: Optional[int] = None
+    pilot_level: Optional[int] = None
     equipped_family_id: Optional[str] = None
 
     @property
@@ -170,12 +172,19 @@ class AccountStats:
             groups["Hangar & Progression"].append(("Hangar Level", str(self.hangar_level)))
         if self.hangar_points is not None:
             groups["Hangar & Progression"].append(("Hangar Points", f"{self.hangar_points:,}"))
+        if self.xp is not None or self.pilot_level is not None:
+            rank_prog = compute_pilot_rank_progress(self.xp, self.pilot_level)
+            groups["Hangar & Progression"].append(("Pilot Rank", rank_prog.rank.name))
+            if rank_prog.level is not None:
+                lvl_str = f"Lv.{rank_prog.level}" if not rank_prog.level_is_estimated else f"~Lv.{rank_prog.level}"
+                groups["Hangar & Progression"].append(("Pilot Level", lvl_str))
         if self.xp is not None:
             groups["Hangar & Progression"].append(("Pilot XP", f"{self.xp:,}"))
 
         skip_leaves = {
             "playername", "guildname", "guildtag", "playericonurl", "playerbannerurl",
-            "creationtime", "lastsessionstarttimeunix", "hangarlevel", "hangarpoints", "xp",
+            "creationtime", "lastsessionstarttimeunix", "hangarlevel", "hangarpoints",
+            "xp", "playerxp",
         }
         container_wrappers = {
             "countersbygamemode", "bygamemode", "gamemodes", "gamemodecounters",

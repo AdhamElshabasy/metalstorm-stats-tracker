@@ -55,7 +55,6 @@ class _CatalogListRow(QFrame):
                 info.name,
                 width=74,
                 height=44,
-                badge_text="UPCOMING" if info.upcoming else "",
             )
         )
 
@@ -75,9 +74,6 @@ class _CatalogListRow(QFrame):
         if owned:
             status = QLabel(f"OWNED LV.{owned.plane_level}")
             status.setObjectName("ChipOwned")
-        elif info.upcoming:
-            status = QLabel("UPCOMING")
-            status.setObjectName("ChipUpcoming")
         else:
             status = QLabel("LOCKED")
             status.setObjectName("ChipLocked")
@@ -92,10 +88,10 @@ class _CatalogListRow(QFrame):
 
         # Quick numeric columns: HP, Speed, Radar, Turn
         for val_txt, sub_txt, color in (
-            (f"{info.health}" if info.health else "TBD", "HP", "#22c55e"),
-            (f"{info.top_speed_ab}" if info.top_speed_ab else "TBD", "KM/H", "#38e8ff"),
-            (f"{info.radar_range:.1f}" if info.radar_range else "TBD", "RADAR", "#e2ecf7"),
-            (f"{info.turn_rate:.1f}°" if info.turn_rate else "TBD", "TURN", "#f5c542"),
+            (f"{info.health}" if info.health else "—", "HP", "#22c55e"),
+            (f"{info.top_speed_ab}" if info.top_speed_ab else "—", "KM/H", "#38e8ff"),
+            (f"{info.radar_range:.1f}" if info.radar_range else "—", "RADAR", "#e2ecf7"),
+            (f"{info.turn_rate:.1f}°" if info.turn_rate else "—", "TURN", "#f5c542"),
         ):
             col = QVBoxLayout()
             col.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -141,11 +137,10 @@ class _CatalogGridCard(HudCornerFrame):
         selected: bool = False,
         parent: Optional[QWidget] = None,
     ) -> None:
-        accent = "#22d3ee" if selected else ("#f59e0b" if info.upcoming else ("#1f5c6e" if owned else "#182c3a"))
+        accent = "#22d3ee" if selected else ("#1f5c6e" if owned else "#182c3a")
         super().__init__(accent=accent, parent=parent)
         self.family_id = info.family_id
         self._owned = owned is not None
-        self._upcoming = info.upcoming
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.set_selected(selected)
 
@@ -162,7 +157,6 @@ class _CatalogGridCard(HudCornerFrame):
                 info.name,
                 width=76,
                 height=46,
-                badge_text="UPCOMING" if info.upcoming else "",
             )
         )
 
@@ -181,9 +175,6 @@ class _CatalogGridCard(HudCornerFrame):
         if owned:
             status = QLabel(f"OWNED LV.{owned.plane_level}")
             status.setObjectName("ChipOwned")
-        elif info.upcoming:
-            status = QLabel("UPCOMING")
-            status.setObjectName("ChipUpcoming")
         else:
             status = QLabel("LOCKED")
             status.setObjectName("ChipLocked")
@@ -203,10 +194,10 @@ class _CatalogGridCard(HudCornerFrame):
         # Bottom 4-box spec strip
         strip = QHBoxLayout()
         strip.setSpacing(6)
-        strip.addWidget(self._spec_box("HEALTH", f"{info.health}" if info.health else "TBD", "#22c55e"))
-        strip.addWidget(self._spec_box("SPEED", f"{info.top_speed_ab}" if info.top_speed_ab else "TBD", "#38e8ff"))
-        strip.addWidget(self._spec_box("RADAR", f"{info.radar_range:.1f}km" if info.radar_range else "TBD", "#e2ecf7"))
-        strip.addWidget(self._spec_box("TURN", f"{info.turn_rate:.1f}°" if info.turn_rate else "TBD", "#f5c542"))
+        strip.addWidget(self._spec_box("HEALTH", f"{info.health}" if info.health else "—", "#22c55e"))
+        strip.addWidget(self._spec_box("SPEED", f"{info.top_speed_ab}" if info.top_speed_ab else "—", "#38e8ff"))
+        strip.addWidget(self._spec_box("RADAR", f"{info.radar_range:.1f}km" if info.radar_range else "—", "#e2ecf7"))
+        strip.addWidget(self._spec_box("TURN", f"{info.turn_rate:.1f}°" if info.turn_rate else "—", "#f5c542"))
         root.addLayout(strip)
 
     @staticmethod
@@ -228,7 +219,7 @@ class _CatalogGridCard(HudCornerFrame):
 
     def set_selected(self, selected: bool) -> None:
         self.set_accent(
-            "#22d3ee" if selected else ("#f59e0b" if self._upcoming else ("#1f5c6e" if self._owned else "#182c3a"))
+            "#22d3ee" if selected else ("#1f5c6e" if self._owned else "#182c3a")
         )
         if selected:
             self.setObjectName("AircraftCardSelected")

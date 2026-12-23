@@ -17,6 +17,7 @@ from metalstorm.core.models import (
     AuthRequiredError,
     MetalstormAPIError,
 )
+from metalstorm.core.ranks import parse_level_from_status_description
 from metalstorm.core.session import DEFAULT_SESSION_PATH, SessionStore, now_ms
 
 BASE_URL = "https://playmetalstorm.com"
@@ -486,10 +487,23 @@ class MetalstormClient:
         for k, v in sorted(aggregated_vehicle_extras.items()):
             career_summary[f"Total.{k}"] = int(v) if float(v).is_integer() else round(v, 2)
 
-        # Detect optional progression fields (hangarLevel, hangarPoints, xp, equipped aircraft)
+        # Detect optional progression fields (hangarLevel, hangarPoints, playerXp, statusDescription level, equipped aircraft)
         hangar_level = player_info.get("hangarLevel") or player_data.get("hangarLevel")
         hangar_points = player_data.get("hangarPoints") or career_counters.get("hangarPoints")
-        xp_val = player_data.get("xp") or player_data.get("pilotXp") or career_counters.get("xp")
+        xp_val = next(
+            (
+                v
+                for v in (
+                    player_data.get("playerXp"),
+                    player_data.get("xp"),
+                    player_data.get("pilotXp"),
+                    career_counters.get("xp"),
+                )
+                if v is not None
+            ),
+            None,
+        )
+        pilot_level = parse_level_from_status_description(player_info.get("statusDescription"))
         equipped_family = (
             player_data.get("selectedPlaneFamily")
             or player_data.get("equippedPlaneFamily")
@@ -515,6 +529,7 @@ class MetalstormClient:
             hangar_level=int(hangar_level) if hangar_level is not None else None,
             hangar_points=int(hangar_points) if hangar_points is not None else None,
             xp=int(xp_val) if xp_val is not None else None,
+            pilot_level=pilot_level,
             equipped_family_id=str(equipped_family) if equipped_family else None,
         )
 

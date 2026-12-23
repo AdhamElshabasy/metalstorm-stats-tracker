@@ -38,8 +38,6 @@ class AircraftInfo:
     stats: Dict[str, Any] = field(default_factory=dict)
     weapons: Dict[str, Any] = field(default_factory=dict)
     image_path: Optional[Path] = None
-    upcoming: bool = False
-    release_note: str = ""
     abilities: Dict[str, str] = field(default_factory=dict)
 
     @property
@@ -223,8 +221,6 @@ def _build_catalog() -> Dict[str, AircraftInfo]:
             stats=dict(spec.get("stats") or {}),
             weapons=dict(spec.get("weapons") or {}),
             image_path=img_path,
-            upcoming=bool(spec.get("upcoming", False)),
-            release_note=str(spec.get("release_note") or ""),
             abilities=dict(spec.get("abilities") or {}),
         )
 

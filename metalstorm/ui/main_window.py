@@ -159,13 +159,13 @@ class MetalstormTrackerWindow(QMainWindow):
         title_col.addWidget(title_lbl)
         h_layout.addLayout(title_col)
 
-        self.pilot_badge = QLabel("NOT SIGNED IN")
-        self.pilot_badge.setObjectName("PilotBadge")
-        h_layout.addWidget(self.pilot_badge)
-
         self.profile_combo = QComboBox()
+        self.profile_combo.setObjectName("PilotBadge")
+        self.profile_combo.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.profile_combo.setPlaceholderText("NOT SIGNED IN")
+        self.profile_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.profile_combo.setMinimumWidth(185)
-        self.profile_combo.setToolTip("Switch between saved Metalstorm accounts")
+        self.profile_combo.setToolTip("Current pilot & squadron — click to switch saved Metalstorm accounts")
         self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
         h_layout.addWidget(self.profile_combo)
 
@@ -613,10 +613,15 @@ class MetalstormTrackerWindow(QMainWindow):
 
     def _refresh_profile_combo(self) -> None:
         profiles = self.session_manager.list_profiles()
+        acc = self._current_account()
         self.profile_combo.blockSignals(True)
         self.profile_combo.clear()
         for prof in profiles:
-            self.profile_combo.addItem(prof.display_label, prof.slot)
+            label = prof.display_label
+            if prof.slot == self.active_slot and acc is not None:
+                guild_suffix = f"  •  {acc.guild_name}" if acc.guild_name else ""
+                label = f"{acc.display_callsign}{guild_suffix}"
+            self.profile_combo.addItem(label, prof.slot)
             idx = self.profile_combo.count() - 1
             tip = f"{prof.path.name}"
             if prof.email:
@@ -705,7 +710,7 @@ class MetalstormTrackerWindow(QMainWindow):
             self._refresh_profile_combo()
 
     def _clear_displayed_data(self) -> None:
-        self.pilot_badge.setText("NOT SIGNED IN")
+        self._refresh_profile_combo()
         self.fleet_view.set_account(None)
         self.catalog_view.set_account(None)
         self.career_cards_view.set_account(None)
@@ -786,7 +791,12 @@ class MetalstormTrackerWindow(QMainWindow):
             return
 
         guild_suffix = f"  •  {acc.guild_name}" if acc.guild_name else ""
-        self.pilot_badge.setText(f"{acc.display_callsign}{guild_suffix}")
+        badge_text = f"{acc.display_callsign}{guild_suffix}"
+        active_idx = self.profile_combo.findData(self.active_slot)
+        if active_idx >= 0:
+            self.profile_combo.setItemText(active_idx, badge_text)
+        else:
+            self._refresh_profile_combo()
 
         bkey = f"{self.active_slot}:{acc.account_id}"
         base = self.baselines.get(bkey, {})

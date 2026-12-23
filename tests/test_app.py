@@ -21,17 +21,23 @@ from metalstorm.core import (
     DEFAULT_SESSION_PATH,
     HistoryStore,
     MetalstormClient,
+    PILOT_RANKS,
     ReleaseInfo,
     SessionManager,
     SessionStore,
+    TOTAL_XP_TO_AIR_MARSHAL,
     cleanup_old_executables,
+    compute_pilot_rank_progress,
     download_release_exe,
     get_aircraft_info,
     get_all_aircraft,
+    get_rank_for_level,
+    get_rank_for_xp,
     history_path_for_slot,
     is_newer_version,
     level_multiplier,
     migrate_legacy_data_files,
+    parse_level_from_status_description,
     parse_version,
     scaled_stat,
     session_path_for_slot,
@@ -72,7 +78,13 @@ class TestMetalstormApp(unittest.TestCase):
         self.assertEqual(yf23.full_name, "YF-23 Black Widow")
         self.assertEqual(yf23.role, "Interceptor")
         self.assertEqual(yf23.hangar_level, 19)
-        self.assertTrue(yf23.upcoming)
+        self.assertFalse(hasattr(yf23, "upcoming"))
+        self.assertEqual(yf23.health, 125)
+        self.assertEqual(yf23.top_speed_ab, 1450)
+        self.assertAlmostEqual(yf23.radar_range, 14.3)
+        self.assertAlmostEqual(yf23.turn_rate, 30.9)
+        self.assertEqual(yf23.weapons["cannons"][0]["maxDamage"], 245)
+        self.assertEqual(len(yf23.weapons["missiles"]), 2)
         self.assertIsNotNone(yf23.image_path)
         yf23_pm = load_plane_pixmap(yf23.image_path)
         self.assertIsNotNone(yf23_pm)
@@ -204,7 +216,7 @@ class TestMetalstormApp(unittest.TestCase):
                 "playerData": {
                     "hangarLevel": 18,
                     "hangarPoints": 75150,
-                    "xp": 5260,
+                    "playerXp": 7670,
                     "careerCounters": {
                         "totalKills": 1450,
                         "countersByGameModeCategory": {
@@ -230,6 +242,7 @@ class TestMetalstormApp(unittest.TestCase):
                     "guildName": "Top Gun",
                     "guildTag": "TG",
                     "playerIconUrl": "",
+                    "statusDescription": "Total Trophies: 820\nLevel: 31",
                 },
             }
 
@@ -239,6 +252,8 @@ class TestMetalstormApp(unittest.TestCase):
             self.assertEqual(parsed.total_mvps, 21)
             self.assertEqual(parsed.hangar_level, 18)
             self.assertEqual(parsed.hangar_points, 75150)
+            self.assertEqual(parsed.xp, 7670)
+            self.assertEqual(parsed.pilot_level, 31)
 
             groups = parsed.grouped_career_cards()
             self.assertIn("Combat & Performance", groups)
@@ -335,6 +350,9 @@ class TestMetalstormApp(unittest.TestCase):
             # All returns all 3
             self.assertEqual(len(win.history_store.for_account_in_range("acc-123", days=None, now=now_dt)), 3)
             win.session_tick_timer.stop()
+            win.career_cards_view._select_filter("Pilot Ranks")
+            self.assertEqual(win.settings.get("career_active_filter"), "Pilot Ranks")
+            win.career_cards_view._select_filter("ALL")
             win.fleet_view.inspector._art.repaint()
             win.catalog_view.inspector._art.repaint()
             win.analytics_view.chart.repaint()
@@ -342,6 +360,55 @@ class TestMetalstormApp(unittest.TestCase):
             win.compare_view.col_b.repaint()
             win.compare_view.radar_chart.repaint()
             win.close()
+
+    def test_pilot_ranks_table_and_progression(self) -> None:
+        self.assertEqual(len(PILOT_RANKS), 21)
+        self.assertEqual(PILOT_RANKS[0].name, "Recruit")
+        self.assertEqual(PILOT_RANKS[0].level_range_label, "Lv.1–9")
+        self.assertEqual(PILOT_RANKS[0].xp_start, 0)
+        self.assertEqual(PILOT_RANKS[0].xp_to_next, 1_185)
+        self.assertEqual(PILOT_RANKS[-1].name, "Air Marshal")
+        self.assertEqual(PILOT_RANKS[-1].level_range_label, "Lv.200+")
+        self.assertEqual(PILOT_RANKS[-1].xp_start, TOTAL_XP_TO_AIR_MARSHAL)
+        self.assertEqual(PILOT_RANKS[-1].total_to_200, 0)
+
+        # Verify cumulative XP consistency across all 21 ranks
+        for rank in PILOT_RANKS:
+            self.assertEqual(rank.xp_start + rank.total_to_200, TOTAL_XP_TO_AIR_MARSHAL)
+
+        self.assertEqual(parse_level_from_status_description("Total Trophies: 1113\nLevel: 8"), 8)
+        self.assertIsNone(parse_level_from_status_description("No level here"))
+
+        self.assertEqual(get_rank_for_xp(0).name, "Recruit")
+        self.assertEqual(get_rank_for_xp(1_185).name, "Airman Basic")
+        self.assertEqual(get_rank_for_xp(7_670).name, "Senior Airman")
+        self.assertEqual(get_rank_for_xp(628_250).name, "Air Marshal")
+        self.assertEqual(get_rank_for_level(1).name, "Recruit")
+        self.assertEqual(get_rank_for_level(199).name, "5 Star General")
+        self.assertEqual(get_rank_for_level(200).name, "Air Marshal")
+
+        # Matching XP + statusDescription level uses exact level
+        p1 = compute_pilot_rank_progress(xp=7_670, status_level=31)
+        self.assertEqual(p1.rank.name, "Senior Airman")
+        self.assertEqual(p1.next_rank.name, "Sergeant")
+        self.assertEqual(p1.level, 31)
+        self.assertFalse(p1.level_is_estimated)
+        self.assertEqual(p1.xp_into_rank, 355)
+        self.assertEqual(p1.xp_remaining_to_next, 6_395)
+
+        # Inconsistent statusDescription level (e.g. hangar level 8 with 7,670 XP) estimates pilot level from XP
+        p2 = compute_pilot_rank_progress(xp=7_670, status_level=8)
+        self.assertEqual(p2.rank.name, "Senior Airman")
+        self.assertEqual(p2.level, 30)
+        self.assertTrue(p2.level_is_estimated)
+
+        # Air Marshal max rank
+        p_max = compute_pilot_rank_progress(xp=628_250 + 63_250, status_level=None)
+        self.assertEqual(p_max.rank.name, "Air Marshal")
+        self.assertIsNone(p_max.next_rank)
+        self.assertEqual(p_max.level, 210)
+        self.assertEqual(p_max.rank_progress_pct, 100.0)
+        self.assertEqual(p_max.xp_remaining_to_air_marshal, 0)
 
     def test_otp_dialog_and_animations(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

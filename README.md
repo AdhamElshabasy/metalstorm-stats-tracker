@@ -1,6 +1,6 @@
 # Metalstorm Live Hangar & Stats Tracker
 
-A modular, futuristic PyQt6 desktop app for **Metalstorm** (`playmetalstorm.com`) featuring Starform ID **Email + OTP** login, multi-account switching, persistent local sessions, offline progression analytics, an interactive aircraft comparator with Lv. 1–20 upgrade sliders, and a full 45-aircraft catalog with high-resolution renders.
+A modular, futuristic PyQt6 desktop app for **Metalstorm** (`playmetalstorm.com`) featuring Starform ID **Email + OTP** login, multi-account switching, persistent local sessions, offline progression analytics, an interactive aircraft comparator with Lv. 1–20 upgrade sliders, and a full 46-aircraft catalog with high-resolution renders.
 
 ---
 

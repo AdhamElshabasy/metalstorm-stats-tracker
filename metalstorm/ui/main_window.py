@@ -95,9 +95,10 @@ class MetalstormTrackerWindow(QMainWindow):
         self._manual_cooldown_seconds = self._compute_slot_cooldown_remaining()
 
         self.setWindowTitle(f"Metalstorm Live Hangar & Stats Tracker v{__version__}")
+        self.setMinimumSize(1180, 860)
         saved_w = int(self.settings.get("window_width", 1320))
         saved_h = int(self.settings.get("window_height", 860))
-        self.resize(max(900, saved_w), max(620, saved_h))
+        self.resize(max(1180, saved_w), max(860, saved_h))
         if bool(self.settings.get("window_maximized", False)):
             self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
 

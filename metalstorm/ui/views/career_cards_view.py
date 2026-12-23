@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional, Tuple
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -161,6 +162,7 @@ class _PilotRankTile(QFrame):
         else:
             xp_txt = f"{rank.level_range_label}  •  {rank.xp_start:,} XP  •  +{rank.xp_to_next:,} to next"
         meta = QLabel(xp_txt)
+        meta.setWordWrap(True)
         meta.setStyleSheet(f"font-size: 11px; font-weight: 600; color: {sub_col};")
         lay.addWidget(meta)
 
@@ -198,6 +200,7 @@ class CareerCardsView(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         root.addWidget(scroll, stretch=1)
 
         self._host = QWidget()

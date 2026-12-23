@@ -253,6 +253,7 @@ class FullCatalogView(QWidget):
         self._view_mode: str = saved_mode if saved_mode in ("list", "cards") else "cards"
         self._on_view_mode_changed = on_view_mode_changed
         self._items: List[QWidget] = []
+        self._card_cols: int = 2
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)
@@ -325,20 +326,20 @@ class FullCatalogView(QWidget):
         self.splitter.setChildrenCollapsible(False)
         self.splitter.setHandleWidth(6)
 
-        left_scroll = QScrollArea()
-        left_scroll.setWidgetResizable(True)
-        left_scroll.setMinimumWidth(560)
-        left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._left_scroll = QScrollArea()
+        self._left_scroll.setWidgetResizable(True)
+        self._left_scroll.setMinimumWidth(380)
+        self._left_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._list_host = QWidget()
         self._list_layout = QVBoxLayout(self._list_host)
         self._list_layout.setContentsMargins(0, 0, 8, 0)
         self._list_layout.setSpacing(8)
         self._list_layout.addStretch()
-        left_scroll.setWidget(self._list_host)
+        self._left_scroll.setWidget(self._list_host)
 
         self.inspector = AircraftInspectorPanel()
 
-        self.splitter.addWidget(left_scroll)
+        self.splitter.addWidget(self._left_scroll)
         self.splitter.addWidget(self.inspector)
         self.splitter.setStretchFactor(0, 3)
         self.splitter.setStretchFactor(1, 2)
@@ -359,9 +360,26 @@ class FullCatalogView(QWidget):
             self._settings.set("catalog_sort_by", self.sort_combo.currentText())
         self._render_items()
 
+    def _desired_card_cols(self) -> int:
+        vp_w = self._left_scroll.viewport().width()
+        return 2 if vp_w >= 680 else 1
+
+    def _sync_responsive_card_cols(self) -> None:
+        if self._view_mode != "cards":
+            return
+        desired = self._desired_card_cols()
+        if desired != self._card_cols:
+            self._card_cols = desired
+            self._render_items()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._sync_responsive_card_cols()
+
     def _on_splitter_moved(self, _pos: int, _index: int) -> None:
         if self._settings:
             self._settings.set("catalog_splitter_sizes", self.splitter.sizes())
+        self._sync_responsive_card_cols()
 
     def set_view_mode(self, mode: str) -> None:
         if mode not in ("list", "cards"):
@@ -457,7 +475,8 @@ class FullCatalogView(QWidget):
             grid = QGridLayout(grid_host)
             grid.setContentsMargins(0, 0, 0, 0)
             grid.setSpacing(10)
-            cols = 2
+            cols = self._desired_card_cols()
+            self._card_cols = cols
             for idx, info in enumerate(filtered):
                 card = _CatalogGridCard(
                     info=info,

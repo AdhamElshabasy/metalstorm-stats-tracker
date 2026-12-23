@@ -36,9 +36,10 @@ class _SpecCell(QFrame):
         layout.addWidget(lbl)
 
         val = QLabel(value)
+        val.setWordWrap(True)
         color = accent or "#f4f8fc"
         val.setStyleSheet(
-            f"font-family: 'Segoe UI', Arial, sans-serif; font-size: 14.5px; font-weight: 700; color: {color};"
+            f"font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; font-weight: 700; color: {color};"
         )
         layout.addWidget(val)
 
@@ -49,7 +50,7 @@ class AircraftInspectorPanel(QFrame):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setObjectName("InspectorPanel")
-        self.setMinimumWidth(380)
+        self.setMinimumWidth(440)
         self.setMaximumWidth(560)
 
         outer = QVBoxLayout(self)
@@ -57,6 +58,7 @@ class AircraftInspectorPanel(QFrame):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         outer.addWidget(scroll)
 
         self._container = QWidget()
